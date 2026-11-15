@@ -311,6 +311,7 @@ function canonicalDetailUrlSql() {
  * Hoblen / developer “New Building” rows stay out unless includeDeveloperPreview (admin test).
  */
 function publicCatalogWhereSql(dialect = "postgres", options = {}) {
+  const { takedownExcludeSql, absurdSpecsSql } = require("./takedownListings");
   const city = DEFAULT_CITY.replace(/'/g, "");
   const clauses = [
     "is_active = TRUE",
@@ -319,7 +320,9 @@ function publicCatalogWhereSql(dialect = "postgres", options = {}) {
     `NOT (${junkTitleSql(dialect)})`,
     `(${hasImagesSql(dialect)} OR LOWER(COALESCE(verification_status, 'unverified')) = 'verified')`,
     priceCapClause(),
-    canonicalDetailUrlSql()
+    canonicalDetailUrlSql(),
+    takedownExcludeSql(),
+    `NOT (${absurdSpecsSql()})`
   ];
   if (!options.includeDeveloperPreview) {
     clauses.push(`NOT (${developerPreviewSql()})`);

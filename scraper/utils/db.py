@@ -22,6 +22,7 @@ from utils.fx_rate import apply_usd_pricing
 TAKEDOWN_PROPERTY_IDS = frozenset(
     {
         "verified-mvqyocbb-xof57i",
+        "verified-mvqyofwr-3rg9q9",
         "HL-0000014",
         "HL-0000011",
         "HL-0000002",

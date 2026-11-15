@@ -10,13 +10,7 @@ const API_BASE = "https://api.hoblen.com";
 const SITE_BASE = "https://hoblen.com";
 const SOURCE_WEBSITE = "hoblen.com";
 
-/** Listings Benjam asked to take down (kept inactive even if Hoblen reimports). */
-const TAKEDOWN_PROPERTY_IDS = [
-  "verified-mvqyocbb-xof57i",
-  "HL-0000014",
-  "HL-0000011",
-  "HL-0000002"
-];
+const { TAKEDOWN_PROPERTY_IDS, enforceTakedowns } = require("./takedownListings");
 const SOURCE_NAME = "Hoblen";
 
 function headers() {
@@ -386,10 +380,7 @@ async function importHoblenListings(opts = {}) {
 
 /** Deactivate requested listings and strip the verified label from Hoblen. */
 async function applyCatalogCorrections() {
-  await query(
-    `UPDATE properties SET is_active = FALSE WHERE property_id IN (?,?,?,?)`,
-    TAKEDOWN_PROPERTY_IDS
-  );
+  await enforceTakedowns(query);
   await query(
     `UPDATE properties
      SET verification_status = 'unverified', verified_at = NULL

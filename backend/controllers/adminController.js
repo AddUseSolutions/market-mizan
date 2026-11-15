@@ -235,6 +235,9 @@ async function runMaintenance(req, res, next) {
       );
     }
 
+    const { enforceTakedowns } = require("../utils/takedownListings");
+    const takedown = await enforceTakedowns(query);
+
     // Hide typos / impossible prices (e.g. ETB 2,500/mo rent) from the public site.
     const [priceResult] = await query(
       `UPDATE properties
@@ -247,6 +250,8 @@ async function runMaintenance(req, res, next) {
     res.json({
       ok: true,
       deactivatedOlderThanDays: maxDays,
+      takedownDeactivated: Number(takedown?.deactivated) || 0,
+      absurdSpecsDeactivated: Number(takedown?.absurdDeactivated) || 0,
       implausiblePriceDeactivated: Number(implausibleDeactivated) || 0
     });
   } catch (e) {
