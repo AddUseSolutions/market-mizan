@@ -89,7 +89,7 @@ describe("public price SQL helpers", () => {
   });
 
   it("uses land area for a house sale and drops rent above 50 USD per m²", () => {
-    const { ppsUsdOfListing } = require("./listingFilters");
+    const { ppsUsdOfListing, priceCapClause, MIN_PPS_USD } = require("./listingFilters");
     assert.equal(
       ppsUsdOfListing({
         property_type: "House for sale",
@@ -111,5 +111,17 @@ describe("public price SQL helpers", () => {
       }),
       null
     );
+    assert.equal(
+      ppsUsdOfListing({
+        property_type: "apartment condo",
+        title: "For rent – Bole",
+        property_status: "For Rent",
+        price_usd: 50,
+        property_size_m2: 8000
+      }),
+      null
+    );
+    assert.equal(MIN_PPS_USD, 1);
+    assert.match(priceCapClause(161), /<= 1/);
   });
 });

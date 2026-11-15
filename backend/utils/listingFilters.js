@@ -35,6 +35,11 @@ const DEFAULT_CITY = "Addis Ababa";
 const MAX_PPS_RENT_USD = 50;
 /** Sale USD/m² above this is dropped. A typical Addis sale is near $1,000/m². */
 const MAX_PPS_SALE_USD = 8000;
+/**
+ * USD/m² at or below this usually means size was typed as the price (or similar junk).
+ * Example: ETB 8,000 rent on an 8,000 m² “apartment”. Land is excluded.
+ */
+const MIN_PPS_USD = 1;
 
 /**
  * USD for filters, sort, and histograms.
@@ -178,10 +183,14 @@ function hasPublicPriceSql(etbPerUsd = Number(process.env.FX_ETB_USD || 161)) {
  * Prefer ETB when present — a stale/wrong price_usd must not hide a valid ETB price.
  * - Rent: hide below ~ETB 8k/mo (typos like 2,500) and above ~USD 50k/mo
  * - Sale: hide below ETB 500k and above ETB 500M (Addis luxury often 30M–200M+)
+ * - Any non-land row with a known area and ≤ ~1 USD/m² (size/price mash)
  */
 function priceCapClause(etbPerUsd = Number(process.env.FX_ETB_USD || 161)) {
   const usd = usdEstimateSql(etbPerUsd);
   const etb = `COALESCE(price_etb, price)`;
+  const classExpr = propertyClassSql();
+  const modeExpr = listingModeSql();
+  const area = areaM2Sql(classExpr, modeExpr);
   return `NOT (
     (${rentalStatusSql()} AND (
       (${usd} IS NOT NULL AND ${usd} > 50000)
@@ -202,6 +211,12 @@ function priceCapClause(etbPerUsd = Number(process.env.FX_ETB_USD || 161)) {
         END
       )
     ))
+    OR (
+      ${classExpr} <> 'land'
+      AND ${usd} IS NOT NULL AND ${usd} > 0
+      AND ${area} IS NOT NULL AND ${area} > 0
+      AND (${usd} / ${area}) <= ${MIN_PPS_USD}
+    )
   )`;
 }
 
@@ -427,7 +442,7 @@ function ppsUsdOfListing(row, etbPerUsd = 130) {
   if (!mode || !usd || !area) return null;
   const pps = usd / area;
   const cap = mode === "rent" ? MAX_PPS_RENT_USD : MAX_PPS_SALE_USD;
-  if (!(pps > 0) || pps > cap) return null;
+  if (!(pps > 0) || pps > cap || pps <= MIN_PPS_USD) return null;
   return pps;
 }
 
@@ -443,6 +458,9 @@ function junkTitleSql(dialect) {
 function implausiblePriceWhereSql(etbPerUsd = Number(process.env.FX_ETB_USD || 161)) {
   const usd = usdEstimateSql(etbPerUsd);
   const etb = `COALESCE(price_etb, price)`;
+  const classExpr = propertyClassSql();
+  const modeExpr = listingModeSql();
+  const area = areaM2Sql(classExpr, modeExpr);
   return `(
     (${rentalStatusSql()} AND (
       (${etb} IS NOT NULL AND ${etb} > 0 AND ${etb} < 8000)
@@ -450,6 +468,12 @@ function implausiblePriceWhereSql(etbPerUsd = Number(process.env.FX_ETB_USD || 1
     ))
     OR
     (NOT ${rentalStatusSql()} AND ${etb} IS NOT NULL AND ${etb} > 0 AND ${etb} < 500000)
+    OR (
+      ${classExpr} <> 'land'
+      AND ${usd} IS NOT NULL AND ${usd} > 0
+      AND ${area} IS NOT NULL AND ${area} > 0
+      AND (${usd} / ${area}) <= ${MIN_PPS_USD}
+    )
   )`;
 }
 
@@ -458,6 +482,7 @@ module.exports = {
   DEFAULT_CITY,
   MAX_PPS_RENT_USD,
   MAX_PPS_SALE_USD,
+  MIN_PPS_USD,
   priceCapClause,
   hasPublicPriceSql,
   usdEstimateSql,

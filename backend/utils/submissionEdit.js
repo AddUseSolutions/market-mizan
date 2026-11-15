@@ -58,12 +58,29 @@ function normalizeListingDraft(body, { existing = {} } = {}) {
   const priceCheck = validateListingPriceInput({ priceEtb, listingMode });
   if (!priceCheck.ok) return { ok: false, message: priceCheck.message };
   if (!sizeM2 || sizeM2 <= 0) return { ok: false, message: "Living size (m²) is required." };
+  if (sizeM2 > 5000) {
+    return { ok: false, message: "Living size looks too large. Check m² — typos like matching the price break the listing." };
+  }
+  if (bedrooms != null && (bedrooms < 0 || bedrooms > 30)) {
+    return { ok: false, message: "Bedrooms must be between 0 and 30." };
+  }
+  if (bathrooms != null && (bathrooms < 0 || bathrooms > 30)) {
+    return { ok: false, message: "Bathrooms must be between 0 and 30." };
+  }
   if (!locationArea || !isCanonicalArea(locationArea)) {
     return { ok: false, message: "Please choose a valid Addis sub-city." };
   }
   if (latitude == null || longitude == null) return { ok: false, message: "Please set the map pin." };
 
   const etbPerUsd = getEtbPerUsd();
+  const priceUsd = etbToUsd(priceEtb, etbPerUsd);
+  if (priceUsd != null && sizeM2 > 0 && priceUsd / sizeM2 <= 1) {
+    return {
+      ok: false,
+      message:
+        "Price per m² looks impossible (about $1/m² or less). Check that size and price were not swapped or mistyped."
+    };
+  }
   return {
     ok: true,
     fields: {
@@ -73,7 +90,7 @@ function normalizeListingDraft(body, { existing = {} } = {}) {
       property_category: category || null,
       price: priceEtb,
       price_etb: priceEtb,
-      price_usd: etbToUsd(priceEtb, etbPerUsd),
+      price_usd: priceUsd,
       fx_rate_etb_usd: etbPerUsd,
       fx_rate_date: todayIsoDate(),
       size_m2: sizeM2,
