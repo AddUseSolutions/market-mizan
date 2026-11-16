@@ -23,6 +23,7 @@ import {
   hasPlausiblePrice,
   isVerifiedListing
 } from "../utils/pricing";
+import { isFurnished } from "../utils/furnished";
 import { isAdminUser } from "../utils/roles";
 import { cleanTitle, locationKickerParts } from "../utils/cleanTitle";
 import { localizeListingTitle } from "../utils/localizeListingTitle";
@@ -262,7 +263,7 @@ function PropertyDetailPage() {
       label: t("detailLandArea"),
       icon: IconMap,
     },
-    { value: property.furnished ? t("furnishedYes") : t("furnishedNo"), label: t("furnishedLabel"), icon: IconArmchair },
+    { value: isFurnished(property) ? t("furnishedYes") : t("furnishedNo"), label: t("furnishedLabel"), icon: IconArmchair },
   ];
 
   return (

@@ -6,6 +6,7 @@ const { enrichWithHmlo, fetchAreaMedians, fetchAreaMediansMysql } = require("../
 const { clampString, clampEmail, slugPropertyId } = require("../utils/sanitize");
 const { storeUploadedFiles } = require("../utils/mediaStore");
 const { sanitizePropertyForClient } = require("../utils/propertyResponse");
+const { normalizeListingFacts } = require("../utils/listingFacts");
 const { parseListingRef } = require("../utils/listingRef");
 const {
   TYPE_GROUP_PATTERNS,
@@ -46,16 +47,28 @@ async function getAreaMedians() {
   return map;
 }
 
+function applyFactsBeforeEnrich(row) {
+  if (!row) return row;
+  const facts = normalizeListingFacts(row);
+  return {
+    ...row,
+    property_size_m2: facts.property_size_m2,
+    land_area_m2: facts.land_area_m2,
+    furnished: facts.furnished,
+    features: facts.features
+  };
+}
+
 async function enrichProperty(row, areaMedians, user = null) {
   if (!row) return row;
-  const priced = await applyUsdPricingAsync(row);
+  const priced = await applyUsdPricingAsync(applyFactsBeforeEnrich(row));
   return sanitizePropertyForClient(enrichWithHmlo(priced, areaMedians), user);
 }
 
 /** Fast path for list endpoints — no per-row FX API calls. */
 function enrichPropertyList(row, areaMedians, user = null) {
   if (!row) return row;
-  return sanitizePropertyForClient(enrichWithHmlo(applyUsdPricing(row), areaMedians), user);
+  return sanitizePropertyForClient(enrichWithHmlo(applyUsdPricing(applyFactsBeforeEnrich(row)), areaMedians), user);
 }
 
 function resolvePriceColumn(queryParams) {

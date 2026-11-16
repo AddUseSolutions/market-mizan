@@ -260,7 +260,8 @@ async function runMaintenance(req, res, next) {
       takedownDeactivated: Number(takedown?.deactivated) || 0,
       absurdSpecsDeactivated: Number(takedown?.absurdDeactivated) || 0,
       implausiblePriceDeactivated: Number(implausibleDeactivated) || 0,
-      justPropertyConsistencyUpdated: Number(jpConsistency?.updated) || 0
+      justPropertyConsistencyUpdated: Number(jpConsistency?.updated) || 0,
+      justPropertyNearDuplicateGroups: Number(jpConsistency?.nearDuplicateGroups) || 0
     });
   } catch (e) {
     next(e);

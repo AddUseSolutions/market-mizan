@@ -10,9 +10,14 @@ def _num(value: Any) -> Optional[float]:
         if value is None or value == "":
             return None
         n = float(value)
-        return n if n == n else None  # NaN check
+        return n if n == n and n > 0 else None
     except (TypeError, ValueError):
         return None
+
+
+def _is_house(property_type: str = "", title: str = "") -> bool:
+    blob = f"{property_type or ''} {title or ''}".lower()
+    return bool(re.search(r"\bhouse\b|\bvilla\b|\btownhouse\b|\bduplex\b", blob))
 
 
 def sanitize_house_areas(
@@ -24,9 +29,7 @@ def sanitize_house_areas(
     """Clear living when a house copied plot size into floor size."""
     living = _num(property_size_m2)
     land = _num(land_area_m2)
-    blob = f"{property_type or ''} {title or ''}".lower()
-    is_house = bool(re.search(r"\bhouse\b|\bvilla\b|\btownhouse\b|\bduplex\b", blob))
-    if is_house and living is not None and land is not None and abs(living - land) < 0.51:
+    if _is_house(property_type, title) and living is not None and land is not None and abs(living - land) < 0.51:
         living = None
     return living, land
 
@@ -61,9 +64,9 @@ def resolve_furnished(
         return True
     if explicit_unfurn:
         return False
-    if furnished is True:
+    if furnished is True or furnished == 1 or furnished == "1":
         return True
-    if furnished is False:
+    if furnished is False or furnished == 0 or furnished == "0":
         return False
     # Lone "Furnished" chip is weak (JP Exterior section labels).
     if feature_furnished and re.search(r"\bfurnished\b", f"{title_l} {desc_l}"):

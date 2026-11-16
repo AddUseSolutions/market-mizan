@@ -2,7 +2,17 @@
  * Pricing trust helpers — run: npm test
  */
 import assert from "node:assert/strict";
-import { hasPlausiblePrice, getPriceLines, isRentalListing } from "./pricing.js";
+import {
+  hasPlausiblePrice,
+  getPriceLines,
+  isRentalListing,
+  livingAreaM2,
+  areaM2ForPricing,
+  pricePerSqm,
+  formatPricePerSqm,
+  formatLivingArea
+} from "./pricing.js";
+import { isFurnished } from "./furnished.js";
 
 assert.equal(isRentalListing({ property_status: "For Rent" }), true);
 assert.equal(isRentalListing({ listing_mode: "for_rent" }), true);
@@ -20,5 +30,53 @@ assert.equal(onRequest.onRequest, true);
 const ok = getPriceLines({ property_status: "For Sale", price_etb: 10_000_000, price_usd: 76923 });
 assert.equal(ok.onRequest, false);
 assert.match(ok.etb, /ETB/);
+
+// JP3087205: equal living/land must not show ~$3/m²
+const jp3087205 = {
+  property_type: "House",
+  title: "6 Bedroom House To Let",
+  property_status: "For Rent",
+  price_usd: 3931,
+  price_etb: 500000,
+  property_size_m2: 1300,
+  land_area_m2: 1300
+};
+assert.equal(livingAreaM2(jp3087205), null);
+assert.equal(areaM2ForPricing(jp3087205), null);
+assert.equal(pricePerSqm(jp3087205), null);
+assert.equal(formatPricePerSqm(jp3087205), null);
+assert.equal(formatLivingArea(jp3087205), null);
+
+// Valid rent PPS still works
+const apt = {
+  property_type: "Apartment",
+  title: "2 Bed",
+  property_status: "For Rent",
+  price_usd: 1200,
+  price_etb: 150000,
+  property_size_m2: 100
+};
+assert.equal(pricePerSqm(apt), 12);
+assert.match(formatPricePerSqm(apt), /\$12/);
+
+// JP3171895 furnishing from description
+assert.equal(
+  isFurnished({
+    furnished: false,
+    title: "Cozy 3-Bedroom Unfurnished Apartment",
+    description: "premium furnishings and excellent lighting"
+  }),
+  true
+);
+
+// JP3077843: lone chip should not force furnished when flag/desc say otherwise
+assert.equal(
+  isFurnished({
+    furnished: false,
+    title: "5 Bedroom House To Let",
+    description: "A soulful early 1970s double house"
+  }),
+  false
+);
 
 console.log("pricing.test.js ok");

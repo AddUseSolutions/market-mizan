@@ -2,6 +2,7 @@ const { normalizeRole } = require("../constants/roles");
 const { cleanTitle } = require("./cleanTitle");
 const { sanitizeListingImages } = require("./sanitizeListingImages");
 const { formatListingRef } = require("./listingRef");
+const { normalizeListingFacts } = require("./listingFacts");
 
 const EPM_EDIT_EMAIL = "property@epmglobal.com";
 
@@ -71,6 +72,28 @@ function sanitizePropertyForClient(row, user) {
 
   if (out.title) {
     out.title = cleanTitle(out.title) || out.title;
+  }
+
+  // Area / furnished truth before clients compute PPS (JP3087205, JP3171895, JP3077843).
+  const facts = normalizeListingFacts({
+    ...out,
+    description: original,
+    description_original: original
+  });
+  out.property_size_m2 = facts.property_size_m2;
+  out.land_area_m2 = facts.land_area_m2;
+  out.furnished = facts.furnished;
+  if (Array.isArray(facts.features) && facts.features.length) {
+    out.features = facts.features;
+  } else if (facts.quality?.reasons?.includes("features_cleaned")) {
+    out.features = facts.features;
+  }
+  if (!facts.quality.pps_eligible && out.price_per_sqm_usd != null) {
+    // Prefer no $/m² over a misleading plot-as-living figure.
+    out.price_per_sqm_usd = null;
+  }
+  if (isAdmin) {
+    out.listing_quality = facts.quality;
   }
 
   out.images = sanitizeListingImages(out.images, {

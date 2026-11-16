@@ -1,17 +1,9 @@
 const { query, dialect } = require("../db/connection");
-const { sanitizeHouseAreas, resolveFurnished, cleanFeatureList } = require("./listingFacts");
-function parseFeatures(raw) {
-  if (Array.isArray(raw)) return raw.filter((x) => typeof x === "string" && x.trim());
-  if (typeof raw === "string") {
-    try {
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed.filter((x) => typeof x === "string" && x.trim()) : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
+const {
+  normalizeListingFacts,
+  nearDuplicateKey,
+  parseFeatures
+} = require("./listingFacts");
 
 async function updateRow(propertyId, { property_size_m2, land_area_m2, furnished, features }) {
   const featuresJson = JSON.stringify(features);
@@ -42,12 +34,14 @@ async function updateRow(propertyId, { property_size_m2, land_area_m2, furnished
 
 /**
  * Fix Just Property rows with copied plot→living sizes and furnished conflicts.
+ * Also reports soft near-duplicates (same cover image + same rent) without merging.
  */
 async function repairJustPropertyConsistency({ limit = 500 } = {}) {
   const lim = Number.isFinite(limit) && limit > 0 ? Math.min(limit, 2000) : 500;
   const [rows] = await query(
     `SELECT property_id, title, property_type, property_size_m2, land_area_m2,
-            furnished, features, description, description_original
+            furnished, features, description, description_original,
+            images, price_usd, price_etb, price
      FROM properties
      WHERE is_active = TRUE
        AND source_website = 'just.property'
@@ -56,45 +50,58 @@ async function repairJustPropertyConsistency({ limit = 500 } = {}) {
     [lim]
   );
 
-  const results = { scanned: (rows || []).length, updated: 0, details: [] };
+  const results = {
+    scanned: (rows || []).length,
+    updated: 0,
+    details: [],
+    nearDuplicateGroups: 0,
+    nearDuplicates: []
+  };
+
+  const nearGroups = new Map();
 
   for (const row of rows || []) {
-    const areas = sanitizeHouseAreas(row);
-    const featuresIn = parseFeatures(row.features);
-    const furnished = resolveFurnished({
-      furnished: row.furnished,
-      features: featuresIn,
-      title: row.title,
-      description: row.description,
-      description_original: row.description_original
-    });
-    const features = cleanFeatureList(featuresIn, { furnished });
+    const normalized = normalizeListingFacts(row);
+    const key = nearDuplicateKey(row);
+    if (key) {
+      if (!nearGroups.has(key)) nearGroups.set(key, []);
+      nearGroups.get(key).push(row.property_id);
+    }
 
     const livingChanged =
-      (areas.property_size_m2 == null && row.property_size_m2 != null) ||
-      (areas.property_size_m2 != null &&
+      (normalized.property_size_m2 == null && row.property_size_m2 != null) ||
+      (normalized.property_size_m2 != null &&
         row.property_size_m2 != null &&
-        Number(areas.property_size_m2) !== Number(row.property_size_m2));
-    const furnishedChanged = Boolean(row.furnished) !== furnished;
-    const featuresChanged = JSON.stringify(featuresIn) !== JSON.stringify(features);
+        Number(normalized.property_size_m2) !== Number(row.property_size_m2));
+    const furnishedChanged = Boolean(row.furnished) !== Boolean(normalized.furnished);
+    const featuresIn = parseFeatures(row.features);
+    const featuresChanged = JSON.stringify(featuresIn) !== JSON.stringify(normalized.features);
 
     if (!livingChanged && !furnishedChanged && !featuresChanged) continue;
 
     await updateRow(row.property_id, {
-      property_size_m2: areas.property_size_m2,
-      land_area_m2: areas.land_area_m2 ?? row.land_area_m2,
-      furnished,
-      features
+      property_size_m2: normalized.property_size_m2,
+      land_area_m2: normalized.land_area_m2 ?? row.land_area_m2,
+      furnished: normalized.furnished,
+      features: normalized.features
     });
     results.updated += 1;
     results.details.push({
       propertyId: row.property_id,
-      living: areas.property_size_m2,
-      furnished,
-      clearedEqualAreas: livingChanged,
+      living: normalized.property_size_m2,
+      furnished: normalized.furnished,
+      quality: normalized.quality,
+      livingChanged,
       furnishedChanged,
       featuresChanged
     });
+  }
+
+  for (const [key, ids] of nearGroups.entries()) {
+    const unique = [...new Set(ids)];
+    if (unique.length < 2) continue;
+    results.nearDuplicateGroups += 1;
+    results.nearDuplicates.push({ key, propertyIds: unique });
   }
 
   return results;

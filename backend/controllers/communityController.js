@@ -3,6 +3,7 @@ const { clampString, clampEmail } = require("../utils/sanitize");
 const { applyUsdPricing, isPlausibleListingPrice } = require("../utils/fxRate");
 const { enrichWithHmlo, fetchAreaMedians, fetchAreaMediansMysql } = require("../utils/hmlo");
 const { sanitizePropertyForClient } = require("../utils/propertyResponse");
+const { normalizeListingFacts } = require("../utils/listingFacts");
 const { verifiedTierSql } = require("../utils/listingRank");
 const { usdEstimateSql } = require("../utils/listingFilters");
 const { getEtbPerUsd } = require("../utils/fxRate");
@@ -129,7 +130,17 @@ async function getRecommendations(req, res, next) {
     );
     const medians = await getAreaMedians();
     const recommendations = rows
-      .map((row) => sanitizePropertyForClient(enrichWithHmlo(applyUsdPricing(row), medians), req.user))
+      .map((row) => {
+        const facts = normalizeListingFacts(row);
+        const cleaned = {
+          ...row,
+          property_size_m2: facts.property_size_m2,
+          land_area_m2: facts.land_area_m2,
+          furnished: facts.furnished,
+          features: facts.features
+        };
+        return sanitizePropertyForClient(enrichWithHmlo(applyUsdPricing(cleaned), medians), req.user);
+      })
       .filter((row) => isPlausibleListingPrice(row) && hasImages(row))
       .slice(0, 6);
     res.json({ recommendations });
