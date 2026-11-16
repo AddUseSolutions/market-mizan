@@ -50,6 +50,7 @@ from utils.helpers import (
     sanitize_maps_fields,
 )
 from utils.canonical_areas import apply_canonical_area
+from utils.listing_facts import apply_listing_fact_cleanup
 from utils.justproperty_currency import (
     SWITCH_CURRENCY_TO_USD_JS,
     WAIT_FOR_USD_SELECTED,
@@ -989,6 +990,7 @@ class RealEthioScraper:
             "is_scraped": True,
             "created_at": datetime.utcnow().isoformat(),
         }
+        row = apply_listing_fact_cleanup(row)
         if self._site_key == "justproperty":
             try:
                 parts = [x for x in urlparse(detail_url).path.strip("/").split("/") if x]
@@ -1057,6 +1059,28 @@ class RealEthioScraper:
         if m:
             return int(m.group(1))
         return None
+
+    @staticmethod
+    def _extract_justproperty_areas(raw_text: str) -> tuple[Optional[float], Optional[float]]:
+        """Parse JP 'Floor size' / 'Land size' labels so plot is not copied into living m²."""
+        text = raw_text or ""
+        floor = None
+        land = None
+        m_floor = re.search(
+            r"floor\s*size\s*[:=]?\s*([\d.,]+)\s*(?:m²|m2|sqm)?",
+            text,
+            re.I,
+        )
+        m_land = re.search(
+            r"(?:land|erf)\s*size\s*[:=]?\s*([\d.,]+)\s*(?:m²|m2|sqm)?",
+            text,
+            re.I,
+        )
+        if m_floor:
+            floor = parse_number(m_floor.group(1))
+        if m_land:
+            land = parse_number(m_land.group(1))
+        return floor, land
 
     @staticmethod
     def _extract_maps_url(soup: BeautifulSoup) -> Optional[str]:
@@ -1632,6 +1656,11 @@ class RealEthioScraper:
                                     zar_amount,
                                     display_usd=display_usd,
                                 )
+                            floor_m2, land_m2 = self._extract_justproperty_areas(raw_text)
+                            if floor_m2 is not None:
+                                obj["property_size_m2"] = floor_m2
+                            if land_m2 is not None:
+                                obj["land_area_m2"] = land_m2
                         elif not parse_number(str(obj.get("price") or "")):
                             html_price = extract_houzez_asking_price(page_html)
                             if html_price:

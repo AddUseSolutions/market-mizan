@@ -245,13 +245,28 @@ function listingModeSql() {
   END`;
 }
 
-/** House sale and land use the plot. Everything else uses living area, then land. */
+/**
+ * House sale and land use the plot.
+ * Rent uses living area only — never fall back to land (plot ≠ rentable m²).
+ * If a house copied plot into living (sizes equal), treat living as unknown.
+ */
 function areaM2Sql(classExpr, modeExpr) {
+  const livingRaw = `NULLIF(property_size_m2, 0)`;
+  const landRaw = `NULLIF(land_area_m2, 0)`;
+  const livingDistinct = `CASE
+    WHEN ${classExpr} = 'house'
+         AND ${livingRaw} IS NOT NULL
+         AND ${landRaw} IS NOT NULL
+         AND ABS(${livingRaw} - ${landRaw}) < 0.51
+      THEN NULL
+    ELSE ${livingRaw}
+  END`;
   return `CASE
-    WHEN ${classExpr} = 'land' THEN COALESCE(NULLIF(land_area_m2, 0), NULLIF(property_size_m2, 0))
+    WHEN ${classExpr} = 'land' THEN COALESCE(${landRaw}, ${livingRaw})
     WHEN ${classExpr} = 'house' AND ${modeExpr} = 'sale'
-      THEN COALESCE(NULLIF(land_area_m2, 0), NULLIF(property_size_m2, 0))
-    ELSE COALESCE(NULLIF(property_size_m2, 0), NULLIF(land_area_m2, 0))
+      THEN COALESCE(${landRaw}, ${livingDistinct})
+    WHEN ${modeExpr} = 'rent' THEN ${livingDistinct}
+    ELSE COALESCE(${livingDistinct}, ${landRaw})
   END`;
 }
 
@@ -428,9 +443,18 @@ function areaM2OfListing(row) {
   const kind = classifyListingJs(row);
   const living = Number(row?.property_size_m2);
   const land = Number(row?.land_area_m2);
-  const livingOk = Number.isFinite(living) && living > 0 ? living : null;
+  let livingOk = Number.isFinite(living) && living > 0 ? living : null;
   const landOk = Number.isFinite(land) && land > 0 ? land : null;
+  if (
+    kind === "house" &&
+    livingOk != null &&
+    landOk != null &&
+    Math.abs(livingOk - landOk) < 0.51
+  ) {
+    livingOk = null;
+  }
   if (kind === "land" || (kind === "house" && mode === "sale")) return landOk || livingOk;
+  if (mode === "rent") return livingOk;
   return livingOk || landOk;
 }
 

@@ -387,6 +387,15 @@ async function applyCatalogCorrections() {
      WHERE LOWER(COALESCE(source_website, '')) LIKE '%hoblen%'
        AND LOWER(COALESCE(verification_status, '')) = 'verified'`
   );
+  try {
+    const { repairJustPropertyConsistency } = require("./repairJustPropertyConsistency");
+    const jp = await repairJustPropertyConsistency({ limit: 800 });
+    if (jp?.updated) {
+      console.log(`Just Property consistency repair: updated=${jp.updated} scanned=${jp.scanned}`);
+    }
+  } catch (e) {
+    console.error("Just Property consistency repair failed:", e.message);
+  }
 }
 
 /** One-shot seed when the catalog has no Hoblen rows yet. */

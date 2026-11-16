@@ -237,6 +237,13 @@ async function runMaintenance(req, res, next) {
 
     const { enforceTakedowns } = require("../utils/takedownListings");
     const takedown = await enforceTakedowns(query);
+    let jpConsistency = { updated: 0 };
+    try {
+      const { repairJustPropertyConsistency } = require("../utils/repairJustPropertyConsistency");
+      jpConsistency = await repairJustPropertyConsistency({ limit: 800 });
+    } catch (e) {
+      console.error("JP consistency repair in maintenance failed:", e.message);
+    }
 
     // Hide typos / impossible prices (e.g. ETB 2,500/mo rent) from the public site.
     const [priceResult] = await query(
@@ -252,7 +259,8 @@ async function runMaintenance(req, res, next) {
       deactivatedOlderThanDays: maxDays,
       takedownDeactivated: Number(takedown?.deactivated) || 0,
       absurdSpecsDeactivated: Number(takedown?.absurdDeactivated) || 0,
-      implausiblePriceDeactivated: Number(implausibleDeactivated) || 0
+      implausiblePriceDeactivated: Number(implausibleDeactivated) || 0,
+      justPropertyConsistencyUpdated: Number(jpConsistency?.updated) || 0
     });
   } catch (e) {
     next(e);
