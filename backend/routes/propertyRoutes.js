@@ -11,7 +11,7 @@ const { uploadListingImages, MAX_PHOTOS } = require("../middleware/upload");
 const { optionalAuth, requireAuth } = require("../middleware/auth");
 const { submitListingRevision, listOwnedListings } = require("../utils/submissionEdit");
 const { formatListingRef } = require("../utils/listingRef");
-const { antiScrapeListings } = require("../middleware/antiScrape");
+const { antiScrapeListings, isPartnerRequest } = require("../middleware/antiScrape");
 
 const router = express.Router();
 
@@ -30,7 +30,8 @@ const listLimiter = rateLimit({
   max: Number(process.env.SCRAPE_LIST_RATE_MAX || 45),
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Too many listing requests. Slow down." }
+  message: { message: "Too many listing requests. Slow down." },
+  skip: (req) => isPartnerRequest(req)
 });
 
 router.get("/", listLimiter, antiScrapeListings, getProperties);
@@ -74,7 +75,8 @@ const detailLimiter = rateLimit({
   max: Number(process.env.SCRAPE_DETAIL_RATE_MAX || 90),
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Too many detail requests. Slow down." }
+  message: { message: "Too many detail requests. Slow down." },
+  skip: (req) => isPartnerRequest(req)
 });
 
 router.get("/:property_id/price-history", detailLimiter, antiScrapeListings, getPriceHistory);

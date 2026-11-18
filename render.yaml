@@ -78,6 +78,11 @@ services:
       # Admin "Run scraper" must stay off on the API box.
       - key: SCRAPER_SOURCE
         value: off
+      # EPM hosting may sync listings (server UA). IP allowlist + optional partner key.
+      - key: ANTI_SCRAPE_ALLOW_IPS
+        value: "216.10.241.42"
+      - key: EPM_SYNC_API_KEY
+        sync: false
     healthCheckPath: /health
 
   - type: web

@@ -4,7 +4,7 @@ const { getFilterOptions, getPriceHistogram, getPublicSitemap, getFxRate } = req
 const { getNeighborhoodStats } = require("../controllers/adminController");
 const { getMapListings } = require("../controllers/mapListingsController");
 const { getPublicMarketTicker } = require("../controllers/marketIndexController");
-const { antiScrapeListings } = require("../middleware/antiScrape");
+const { antiScrapeListings, isPartnerRequest } = require("../middleware/antiScrape");
 
 const router = express.Router();
 
@@ -13,7 +13,8 @@ const mapDumpLimiter = rateLimit({
   max: Number(process.env.SCRAPE_MAP_RATE_MAX || 12),
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: "Too many map requests. Slow down." }
+  message: { message: "Too many map requests. Slow down." },
+  skip: (req) => isPartnerRequest(req)
 });
 
 router.get("/filters/options", getFilterOptions);
