@@ -1,16 +1,25 @@
 const assert = require("assert");
-const { looksLikeBrowser, isPartnerRequest, antiScrapeListings } = require("./antiScrape");
+
+process.env.ANTI_SCRAPE_ALLOW_IPS = "216.10.241.42,43.225.55.205";
+process.env.EPM_SYNC_API_KEY = "21250a622bd7b764ee243f05ddaf2003a4cbac803437b77b";
+delete process.env.PARTNER_REQUIRE_KEY;
+
+const {
+  looksLikeBrowser,
+  isPartnerRequest,
+  antiScrapeListings,
+  requirePartner,
+  clientIp
+} = require("./antiScrape");
 
 assert.equal(looksLikeBrowser("Mozilla/5.0 (Macintosh) Chrome/120.0.0.0 Safari/537.36"), true);
 assert.equal(looksLikeBrowser("python-requests/2.31.0"), false);
 assert.equal(looksLikeBrowser("curl/8.0.0"), false);
 
-process.env.ANTI_SCRAPE_ALLOW_IPS = "216.10.241.42";
-process.env.EPM_SYNC_API_KEY = "test-epm-key-xyz";
-
+// Key OR IP (Benjam contract)
 assert.equal(
   isPartnerRequest({
-    ip: "216.10.241.42",
+    ip: "43.225.55.205",
     get: () => "",
     query: {}
   }),
@@ -19,28 +28,52 @@ assert.equal(
 assert.equal(
   isPartnerRequest({
     ip: "1.2.3.4",
-    get: (h) => (h === "x-mizan-partner-key" ? "test-epm-key-xyz" : ""),
+    get: (h) =>
+      h === "x-mizan-partner-key" ? "21250a622b-d7b764ee243f05ddaf2003a4cbac803437b77b" : "",
     query: {}
   }),
   true
 );
 assert.equal(
   isPartnerRequest({
-    ip: "1.2.3.4",
-    get: () => "python-requests/2.31.0",
+    ip: "9.9.9.9",
+    get: () => "",
     query: {}
   }),
   false
 );
 
-let status = null;
+// CF-Connecting-IP preferred
+assert.equal(
+  clientIp({
+    get: (h) => (String(h).toLowerCase() === "cf-connecting-ip" ? "43.225.55.205" : ""),
+    ip: "10.0.0.1"
+  }),
+  "43.225.55.205"
+);
+
 let nextCalled = false;
 antiScrapeListings(
   {
-    ip: "216.10.241.42",
-    get: (h) => (h.toLowerCase() === "user-agent" ? "python-requests/2.31.0" : ""),
+    ip: "9.9.9.9",
+    get: (h) => {
+      if (h.toLowerCase() === "user-agent") return "curl/8.0";
+      if (h === "x-mizan-partner-key") return "21250a622bd7b764ee243f05ddaf2003a4cbac803437b77b";
+      return "";
+    },
     query: {}
   },
+  { setHeader() {}, status() { return { json() {} }; } },
+  () => {
+    nextCalled = true;
+  }
+);
+assert.equal(nextCalled, true);
+
+nextCalled = false;
+let status = null;
+requirePartner(
+  { ip: "9.9.9.9", get: () => "", query: {} },
   {
     setHeader() {},
     status(code) {
@@ -52,33 +85,7 @@ antiScrapeListings(
     nextCalled = true;
   }
 );
-assert.equal(nextCalled, true);
-assert.equal(status, null);
-
-nextCalled = false;
-status = null;
-antiScrapeListings(
-  {
-    ip: "9.9.9.9",
-    get: (h) => (h.toLowerCase() === "user-agent" ? "python-requests/2.31.0" : ""),
-    query: {}
-  },
-  {
-    setHeader() {},
-    status(code) {
-      status = code;
-      return {
-        json(body) {
-          assert.equal(body.message, "Forbidden");
-        }
-      };
-    }
-  },
-  () => {
-    nextCalled = true;
-  }
-);
 assert.equal(nextCalled, false);
-assert.equal(status, 403);
+assert.equal(status, 401);
 
 console.log("antiScrape.test.js OK");

@@ -38,7 +38,8 @@ const PORT = Number(process.env.PORT || 3001);
 const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 const allowedOrigins = [frontendOrigin, "https://mmizan.com", "https://www.mmizan.com"];
 
-app.set("trust proxy", 1);
+// Cloudflare → Render: trust forwarded client IP (and read CF-Connecting-IP in antiScrape).
+app.set("trust proxy", 2);
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
@@ -58,11 +59,16 @@ const { collectRouter, reportRouter } = require("./routes/analyticsRoutes");
 app.use("/api/a", collectRouter);
 app.use("/api/admin/analytics", reportRouter);
 
+const { attachPartnerFlag, logPartnerConfig } = require("./middleware/antiScrape");
+// Partner key/IP must be recognized before rate limits or UA anti-scrape.
+app.use(attachPartnerFlag);
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  skip: (req) => Boolean(req.mizanPartner)
 });
 app.use("/api", limiter);
 
@@ -82,6 +88,7 @@ app.get("/health", async (req, res) => {
 });
 app.get("/", (req, res) => res.json(healthJson));
 app.use("/api/properties", propertyRoutes);
+app.use("/api/partner", require("./routes/partnerRoutes"));
 app.use("/api", contactRoutes);
 app.use("/api", metaRoutes);
 app.use("/api", authRoutes);
@@ -96,6 +103,11 @@ app.use(errorHandler);
   await new Promise((resolve) => {
     app.listen(PORT, () => {
       console.log(`Market Mizan API läuft auf Port ${PORT}`);
+      try {
+        logPartnerConfig();
+      } catch (_) {
+        /* ignore */
+      }
       resolve();
     });
   });
