@@ -16,6 +16,7 @@ import { omitEmptyParams } from "../utils/apiParams";
 import { formatInteger } from "../utils/formatNumber";
 import { track } from "../utils/track";
 import { Container, Section, Select, Eyebrow } from "../components/ui";
+import { hasActiveListingSearch, scrollListingsIntoView } from "../utils/listingSearchUi";
 
 const PAGE_SIZE = 12;
 
@@ -87,6 +88,11 @@ function HomePage() {
   const filtersKey = useMemo(() => JSON.stringify(filters), [filters]);
   const showLoading = loading || dataKey !== filtersKey;
   const trackedSearchRef = useRef("");
+  const resultsMode = hasActiveListingSearch(params);
+
+  const focusListings = () => {
+    scrollListingsIntoView();
+  };
 
   useEffect(() => {
     if (showLoading || filters.page > 1) return;
@@ -146,6 +152,7 @@ function HomePage() {
       next.set("page", "1");
       return next;
     });
+    focusListings();
   }
 
   function removeFilter(key, value) {
@@ -202,12 +209,18 @@ function HomePage() {
         quickFilters={QUICK_FILTERS}
         onQuickFilter={applyQuickFilter}
         onOpenMoreFilters={() => setMoreFiltersOpen(true)}
+        onAfterSubmit={focusListings}
+        compact={resultsMode}
       />
-      <HomeMapTeaser />
-      <HomeMoreFiltersModal open={moreFiltersOpen} onClose={() => setMoreFiltersOpen(false)} />
-      <RecommendationsSection />
-      <MarketIndicesBar />
-      <Section id="listings" className="scroll-mt-20 pt-8 sm:pt-12">
+      {!resultsMode ? <HomeMapTeaser /> : null}
+      <HomeMoreFiltersModal
+        open={moreFiltersOpen}
+        onClose={() => setMoreFiltersOpen(false)}
+        onAfterApply={focusListings}
+      />
+      {!resultsMode ? <RecommendationsSection /> : null}
+      {!resultsMode ? <MarketIndicesBar /> : null}
+      <Section id="listings" className={resultsMode ? "scroll-mt-28 pt-4 sm:pt-6" : "scroll-mt-20 pt-8 sm:pt-12"}>
         <Container>
           <header className="mb-6">
             <Eyebrow>{t("properties")}</Eyebrow>

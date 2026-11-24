@@ -67,7 +67,7 @@ function RangeInputs({ minLabel, maxLabel, minValue, maxValue, onMinChange, onMa
   );
 }
 
-function HomeMoreFiltersModal({ open, onClose }) {
+function HomeMoreFiltersModal({ open, onClose, onAfterApply = null }) {
   const [params, setParams] = useSearchParams();
   const [draft, setDraft] = useState(emptyDraft);
   const { t } = useLanguage();
@@ -124,6 +124,7 @@ function HomeMoreFiltersModal({ open, onClose }) {
       return next;
     });
     onClose?.();
+    onAfterApply?.();
   };
 
   const reset = () => {
@@ -137,6 +138,7 @@ function HomeMoreFiltersModal({ open, onClose }) {
     });
     setDraft(emptyDraft());
     onClose?.();
+    onAfterApply?.();
   };
 
   if (!open) return null;

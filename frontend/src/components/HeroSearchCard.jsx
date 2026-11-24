@@ -38,7 +38,7 @@ function HeroSelect({ icon: Icon, label, value, onChange, children, className })
   );
 }
 
-export default function HeroSearchCard({ onOpenMoreFilters }) {
+export default function HeroSearchCard({ onOpenMoreFilters, onAfterSubmit = null, compact = false }) {
   const { t } = useLanguage();
   const { user } = useAuth();
   const {
@@ -54,7 +54,11 @@ export default function HeroSearchCard({ onOpenMoreFilters }) {
     listingModeUrl,
     submit,
     toggleListingModeNav
-  } = useSearchBarState({ showListingMode: false, syncListingModeFromUrl: true });
+  } = useSearchBarState({
+    showListingMode: false,
+    syncListingModeFromUrl: true,
+    onAfterSubmit
+  });
 
   const buyActive = listingModeUrl === "for_sale";
   const rentActive = listingModeUrl === "for_rent";
@@ -74,32 +78,39 @@ export default function HeroSearchCard({ onOpenMoreFilters }) {
   return (
     <form
       onSubmit={submit}
-      className="w-full max-w-xl rounded-2xl bg-white p-3 shadow-hero-card sm:p-3.5"
+      className={cn(
+        "w-full max-w-xl rounded-2xl bg-white shadow-hero-card transition-[padding,box-shadow] duration-300",
+        compact ? "p-2 sm:p-2.5" : "p-3 sm:p-3.5"
+      )}
     >
-      <div className="mb-2.5 grid grid-cols-2 gap-1.5" role="tablist" aria-label={t("searchBuy")}>
+      <div
+        className={cn("grid grid-cols-2 gap-1.5", compact ? "mb-1.5" : "mb-2.5")}
+        role="tablist"
+        aria-label={t("searchBuy")}
+      >
         <button
           type="button"
           role="tab"
           aria-selected={buyActive}
-          className={modeSegment(buyActive)}
+          className={cn(modeSegment(buyActive), compact && "h-9 text-xs")}
           onClick={() => toggleListingModeNav("for_sale")}
         >
-          <IconHouse className={modeIconClass(buyActive)} size={18} />
+          <IconHouse className={modeIconClass(buyActive)} size={compact ? 16 : 18} />
           {t("searchBuy")}
         </button>
         <button
           type="button"
           role="tab"
           aria-selected={rentActive}
-          className={modeSegment(rentActive)}
+          className={cn(modeSegment(rentActive), compact && "h-9 text-xs")}
           onClick={() => toggleListingModeNav("for_rent")}
         >
-          <IconKey className={modeIconClass(rentActive)} size={18} />
+          <IconKey className={modeIconClass(rentActive)} size={compact ? 16 : 18} />
           {t("searchRent")}
         </button>
       </div>
 
-      <div className="mb-2 flex items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-2">
+      <div className={cn("flex items-center gap-2 rounded-xl border border-line bg-white px-2.5 py-2", compact ? "mb-1.5" : "mb-2")}>
         <IconSearch className="shrink-0 text-muted" size={16} />
         <input
           type="search"
@@ -110,59 +121,86 @@ export default function HeroSearchCard({ onOpenMoreFilters }) {
         />
       </div>
 
-      <div className="mb-2">
-        <MultiSelectFilter
-          icon={IconBuilding}
-          label={t("searchType")}
-          emptyLabel={t("searchType")}
-          options={typeOptions}
-          selected={property_types}
-          onChange={setPropertyTypes}
-          getOptionValue={(o) => o.value}
-          getOptionLabel={(o) => t(o.labelKey)}
-          compact
-          menuPlacement="up"
-        />
-      </div>
+      {!compact ? (
+        <>
+          <div className="mb-2">
+            <MultiSelectFilter
+              icon={IconBuilding}
+              label={t("searchType")}
+              emptyLabel={t("searchType")}
+              options={typeOptions}
+              selected={property_types}
+              onChange={setPropertyTypes}
+              getOptionValue={(o) => o.value}
+              getOptionLabel={(o) => t(o.labelKey)}
+              compact
+              menuPlacement="up"
+            />
+          </div>
 
-      <div className="mb-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-[1fr_1fr_auto]">
-        <MultiSelectFilter
-          icon={IconMapPin}
-          label={t("searchArea")}
-          emptyLabel={t("searchArea")}
-          options={areaChoices}
-          selected={areas}
-          onChange={setAreas}
-          compact
-          menuPlacement="up"
-        />
-        <HeroSelect icon={IconBed} label={t("searchBedrooms")} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
-          <option value="">{t("searchBedrooms")}</option>
-          <option value="1">1+</option>
-          <option value="2">2+</option>
-          <option value="3">3+</option>
-          <option value="4">4+</option>
-        </HeroSelect>
-        {typeof onOpenMoreFilters === "function" ? (
+          <div className="mb-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-[1fr_1fr_auto]">
+            <MultiSelectFilter
+              icon={IconMapPin}
+              label={t("searchArea")}
+              emptyLabel={t("searchArea")}
+              options={areaChoices}
+              selected={areas}
+              onChange={setAreas}
+              compact
+              menuPlacement="up"
+            />
+            <HeroSelect icon={IconBed} label={t("searchBedrooms")} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)}>
+              <option value="">{t("searchBedrooms")}</option>
+              <option value="1">1+</option>
+              <option value="2">2+</option>
+              <option value="3">3+</option>
+              <option value="4">4+</option>
+            </HeroSelect>
+            {typeof onOpenMoreFilters === "function" ? (
+              <button
+                type="button"
+                onClick={onOpenMoreFilters}
+                aria-label={t("moreFilters")}
+                title={t("moreFilters")}
+                className="flex h-10 w-full items-center justify-center rounded-xl border border-line text-brand-deep transition-colors hover:border-primary hover:text-primary sm:w-10"
+              >
+                <IconSliders className="text-muted" size={16} />
+              </button>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <div className="mb-1.5 flex gap-1.5">
+          {typeof onOpenMoreFilters === "function" ? (
+            <button
+              type="button"
+              onClick={onOpenMoreFilters}
+              aria-label={t("moreFilters")}
+              title={t("moreFilters")}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line text-brand-deep transition-colors hover:border-primary hover:text-primary"
+            >
+              <IconSliders className="text-muted" size={16} />
+            </button>
+          ) : null}
           <button
-            type="button"
-            onClick={onOpenMoreFilters}
-            aria-label={t("moreFilters")}
-            title={t("moreFilters")}
-            className="flex h-10 w-full items-center justify-center rounded-xl border border-line text-brand-deep transition-colors hover:border-primary hover:text-primary sm:w-10"
+            type="submit"
+            className="flex h-9 min-w-0 flex-1 items-center justify-between rounded-xl bg-primary px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
           >
-            <IconSliders className="text-muted" size={16} />
+            <span>{t("searchSubmit")}</span>
+            <IconArrowRight size={16} />
           </button>
-        ) : null}
-      </div>
+        </div>
+      )}
 
-      <button
-        type="submit"
-        className="flex h-10 w-full items-center justify-between rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
-      >
-        <span>{t("searchSubmit")}</span>
-        <IconArrowRight size={18} />
-      </button>
+      {!compact ? (
+        <button
+          type="submit"
+          className="flex h-10 w-full items-center justify-between rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+        >
+          <span>{t("searchSubmit")}</span>
+          <IconArrowRight size={18} />
+        </button>
+      ) : null}
     </form>
   );
 }

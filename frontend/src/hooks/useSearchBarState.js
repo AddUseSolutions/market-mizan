@@ -21,7 +21,8 @@ function joinCsv(values) {
 export function useSearchBarState({
   listingsPath = "/",
   showListingMode = true,
-  syncListingModeFromUrl = false
+  syncListingModeFromUrl = false,
+  onAfterSubmit = null
 } = {}) {
   const [search, setSearch] = useState("");
   const [listingMode, setListingMode] = useState("");
@@ -76,6 +77,7 @@ export function useSearchBarState({
     params.set("page", "1");
     const q = params.toString();
     navigate(q ? `${listingsPath}?${q}` : listingsPath);
+    onAfterSubmit?.();
   };
 
   const setTypeFilters = (values) => {
@@ -137,6 +139,7 @@ export function useSearchBarState({
     params.set("page", "1");
     const q = params.toString();
     navigate(q ? `${listingsPath}?${q}` : listingsPath);
+    onAfterSubmit?.();
   };
 
   const toggleListingModeNav = (mode) => {
