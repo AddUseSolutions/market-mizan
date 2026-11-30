@@ -204,8 +204,7 @@ async function getPublicSitemap(req, res, next) {
     const [rows] = await query(
       `SELECT property_id, scraped_at, last_seen
        FROM properties
-       WHERE is_active = TRUE
-         AND title IS NOT NULL AND TRIM(title) <> ''
+       WHERE ${publicCatalogWhereSql(dialect)}
        ORDER BY last_seen DESC
        LIMIT 5000`
     );

@@ -4,6 +4,7 @@
 const TAKEDOWN_PROPERTY_IDS = [
   "verified-mvqyocbb-xof57i",
   "verified-mvqyofwr-3rg9q9",
+  "verified-mvqyne94-j2qm79", // MM3628 — Benjam: delete
   "HL-0000014",
   "HL-0000011",
   "HL-0000002"

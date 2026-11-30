@@ -1,7 +1,7 @@
 /**
- * Render static hosting often returns HTTP 404 for client routes even when
- * rewrite → index.html is configured. Copying index.html into known route
- * folders makes soft navigations and hard refreshes return 200.
+ * Copy index.html into known static route folders so hard refreshes return 200.
+ * Also delete dist/404.html — on Render that file forces HTTP 404 for /property/*,
+ * which is what Google was indexing as "not found".
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
 const indexFile = path.join(dist, "index.html");
+const bad404 = path.join(dist, "404.html");
 
 const ROUTES = [
   "about",
@@ -56,6 +57,11 @@ const ROUTES = [
 if (!fs.existsSync(indexFile)) {
   console.error("[spa-fallback] missing dist/index.html — run vite build first");
   process.exit(1);
+}
+
+if (fs.existsSync(bad404)) {
+  fs.unlinkSync(bad404);
+  console.log("[spa-fallback] removed dist/404.html (was causing HTTP 404 for listing URLs)");
 }
 
 for (const route of ROUTES) {

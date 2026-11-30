@@ -1,24 +1,26 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { copyFileSync, existsSync } from "node:fs";
+import { existsSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 
-/** Copy index.html → 404.html so direct URL reloads work on static hosts. */
-function spaFallbackPlugin() {
+/**
+ * Render Static Sites: if dist/404.html exists, unmatched paths (e.g. /property/…)
+ * are served as HTTP 404 — Google sees "not found". SPA rewrites need no 404.html.
+ */
+function removeSpa404Plugin() {
   return {
-    name: "spa-fallback-404",
+    name: "remove-spa-404",
     closeBundle() {
-      const outDir = join(process.cwd(), "dist");
-      const index = join(outDir, "index.html");
-      const fallback = join(outDir, "404.html");
-      if (existsSync(index)) {
-        copyFileSync(index, fallback);
+      const fallback = join(process.cwd(), "dist", "404.html");
+      if (existsSync(fallback)) {
+        unlinkSync(fallback);
+        console.log("[vite] removed dist/404.html so SPA rewrites return HTTP 200");
       }
-    },
+    }
   };
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), spaFallbackPlugin()],
+  plugins: [react(), tailwindcss(), removeSpa404Plugin()]
 });

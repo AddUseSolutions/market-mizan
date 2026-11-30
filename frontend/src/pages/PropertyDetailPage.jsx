@@ -126,9 +126,26 @@ function PropertyDetailPage() {
   const [contactServiceLabel, setContactServiceLabel] = useState(null);
   const [removalOpen, setRemovalOpen] = useState(false);
   const [priceHistory, setPriceHistory] = useState([]);
+  const [deactivating, setDeactivating] = useState(false);
   const trackedViewRef = useRef(null);
 
   const isAdmin = isAdminUser(user);
+
+  async function deactivateListing() {
+    if (!property?.property_id || deactivating) return;
+    const label = property.listing_ref || property.property_id;
+    if (!window.confirm(`Deactivate ${label} and hide it from the public site?`)) return;
+    setDeactivating(true);
+    try {
+      await api.post(`/admin/properties/${encodeURIComponent(property.property_id)}/deactivate`);
+      setLoadState("missing");
+      setProperty(null);
+    } catch (err) {
+      window.alert(err?.response?.data?.message || "Could not deactivate listing.");
+    } finally {
+      setDeactivating(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -468,7 +485,7 @@ function PropertyDetailPage() {
             )}
           </p>
 
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-4">
             {!removalOpen ? (
               <button type="button" className="text-sm text-muted underline hover:text-primary" onClick={() => setRemovalOpen(true)}>
                 {t("detailRequestRemoval")}
@@ -476,6 +493,16 @@ function PropertyDetailPage() {
             ) : (
               <ListingRemovalForm property={property} onClose={() => setRemovalOpen(false)} />
             )}
+            {isAdmin ? (
+              <button
+                type="button"
+                disabled={deactivating}
+                onClick={deactivateListing}
+                className="text-sm font-medium text-destructive underline hover:opacity-80 disabled:opacity-50"
+              >
+                {deactivating ? "Deactivating…" : "Deactivate listing (admin)"}
+              </button>
+            ) : null}
           </div>
           <SupplierLinks property={property} />
 

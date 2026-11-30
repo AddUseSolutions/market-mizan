@@ -200,8 +200,26 @@ async function verifyProperty(req, res, next) {
 
 async function deactivateProperty(req, res, next) {
   try {
-    await query(`UPDATE properties SET is_active = FALSE WHERE property_id = ?`, [req.params.property_id]);
-    res.json({ ok: true });
+    const raw = String(req.params.property_id || "").trim();
+    const { parseListingRef } = require("../utils/listingRef");
+    const refId = parseListingRef(raw);
+    let result;
+    if (refId) {
+      [result] = await query(
+        `UPDATE properties SET is_active = FALSE, last_seen = NOW()
+         WHERE id = ? OR property_id = ?`,
+        [refId, raw]
+      );
+    } else {
+      [result] = await query(
+        `UPDATE properties SET is_active = FALSE, last_seen = NOW()
+         WHERE property_id = ?`,
+        [raw]
+      );
+    }
+    const updated = Number(result?.rowCount ?? result?.affectedRows ?? 0);
+    if (!updated) return res.status(404).json({ message: "Listing not found." });
+    res.json({ ok: true, deactivated: updated });
   } catch (e) {
     next(e);
   }
