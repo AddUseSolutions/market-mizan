@@ -1,7 +1,7 @@
 /**
  * Listing photo storage in the database (media_files table).
  * Each upload keeps the untouched original plus two web variants:
- *   lg — gallery, up to 3200 px long edge, JPEG q90 (4:4:4)
+ *   lg — gallery, up to 1600 px long edge, JPEG q82
  *   sm — cards/thumbnails, up to 960 px, JPEG q80
  * Public URLs: <API>/api/media/<key> (lg) and <API>/api/media/<key>/sm.
  */

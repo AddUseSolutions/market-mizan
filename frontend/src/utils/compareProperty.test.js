@@ -36,7 +36,14 @@ assert.equal(pickBetterValue("price", rentalA, rentalB), "left");
 assert.equal(pickBetterValue("livingArea", rentalA, rentalB), "right");
 
 const rows = buildCompareRows(rentalA, t);
-assert.ok(rows.find((r) => r.key === "price"));
+const price = rows.find((r) => r.key === "price");
+assert.ok(price);
+assert.match(price.value, /\$/);
+assert.doesNotMatch(price.value, /ETB/);
+const etbRows = buildCompareRows(rentalA, t, "ETB");
+const etbPrice = etbRows.find((r) => r.key === "price");
+assert.match(etbPrice.value, /ETB/);
+assert.doesNotMatch(etbPrice.value, /\$/);
 assert.ok(rows.find((r) => r.key === "bedrooms"));
 
 console.log("compareProperty.test.js OK");

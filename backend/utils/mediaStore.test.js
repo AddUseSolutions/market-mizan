@@ -50,8 +50,9 @@ test("storeImage keeps the original and renders lg/sm variants", async () => {
   const byVariant = Object.fromEntries(stored.map((r) => [r.variant, r]));
   assert.deepEqual(Object.keys(byVariant).sort(), ["lg", "orig", "sm"]);
   assert.equal(byVariant.orig.data, original, "original bytes untouched");
-  assert.equal(byVariant.lg.width, 3200);
-  assert.equal(byVariant.lg.height, 2133);
+  assert.equal(byVariant.lg.width, 1600);
+  assert.equal(byVariant.lg.height, 1067);
+  assert.ok(byVariant.lg.byte_size < byVariant.orig.byte_size);
   assert.equal(byVariant.sm.width, 960);
   assert.equal(byVariant.lg.mime, "image/jpeg");
 

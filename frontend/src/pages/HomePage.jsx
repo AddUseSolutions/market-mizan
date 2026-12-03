@@ -95,6 +95,12 @@ function HomePage() {
     scrollListingsIntoView();
   };
 
+  const searchState = params.toString();
+  useEffect(() => {
+    if (!hasActiveListingSearch(new URLSearchParams(searchState))) return;
+    scrollListingsIntoView();
+  }, [searchState]);
+
   useEffect(() => {
     if (showLoading || filters.page > 1) return;
     const label = searchSummary(filters);

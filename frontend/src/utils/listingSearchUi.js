@@ -24,13 +24,15 @@ export function hasActiveListingSearch(params) {
   });
 }
 
-/** Scroll listings into view after Search / filters (Benjam UX). */
+/** Bring the listings block up under the header, once the compact layout has settled. */
 export function scrollListingsIntoView() {
-  requestAnimationFrame(() => {
+  const run = () => {
     const el = document.getElementById("listings");
     if (!el) return;
-    const top = el.getBoundingClientRect().top;
-    if (top < 80) return;
-    el.scrollIntoView({ behavior: "auto", block: "start" });
-  });
+    const header = document.querySelector(".sticky")?.getBoundingClientRect().height || 0;
+    const top = window.scrollY + el.getBoundingClientRect().top - header - 12;
+    if (top > 8) window.scrollTo(0, top);
+  };
+  requestAnimationFrame(run);
+  setTimeout(run, 80);
 }

@@ -208,7 +208,8 @@ export default function ListYourPropertyPage() {
     if (step === 3) {
       const email = String(form.contactEmail || "").trim();
       const phone = String(form.contactPhone || "").trim();
-      const contactOk = (email && isValidEmail(email)) || phone.length >= 6;
+      const emailOk = !email || isValidEmail(email);
+      const contactOk = emailOk && (isValidEmail(email) || phone.length >= 6);
       return form.availableFrom && form.contactName && contactOk &&
         isInAddisBounds(form.latitude, form.longitude);
     }
