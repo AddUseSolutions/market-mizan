@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { cleanTitle } from "../utils/cleanTitle";
 import { getListingRef } from "../utils/listingRef";
 import { buildContactFormWhatsAppMessage, buildWhatsAppUrl, getPropertyPageUrl } from "../utils/whatsapp";
@@ -38,16 +39,69 @@ export default function PropertyContactForm({
   const [questions, setQuestions] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [saved, setSaved] = useState(false);
+  const [consent, setConsent] = useState(false);
 
   useEffect(() => {
     setError(null);
   }, [initialSubject, serviceLabel, property?.property_id]);
 
-  function handleSubmit(e) {
+  function campaignFields() {
+    const params = new URLSearchParams(window.location.search);
+    const utm = {};
+    for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid"]) {
+      const value = params.get(key);
+      if (value) utm[key] = value;
+    }
+    return utm;
+  }
+
+  async function storeEnquiry() {
+    if (!consent) {
+      setError(t("contactConsentRequired"));
+      return false;
+    }
+    await api.post("/contact", {
+      firstName,
+      lastName,
+      email,
+      phone,
+      message: questions,
+      subject,
+      propertyId: property?.property_id,
+      propertyTitle: property?.title,
+      detailUrl: propertyUrl,
+      pageUrl: window.location.href,
+      propertyAddress: [property?.canonical_area, property?.location_area, property?.location_city].filter(Boolean).join(", "),
+      serviceLabel: serviceLabel || undefined,
+      utm: campaignFields()
+    });
+    track("contact_form_submit", {
+      label: subject,
+      propertyId: property?.property_id,
+      value: property?.price_usd
+    });
+    return true;
+  }
+
+  async function handleSend(e) {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
+    try {
+      const ok = await storeEnquiry();
+      if (ok) setSaved(true);
+    } catch (err) {
+      setError(err?.response?.data?.message || t("contactSendError"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
+  async function handleWhatsApp(e) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
     const waText = buildContactFormWhatsAppMessage({
       firstName,
       lastName,
@@ -62,35 +116,23 @@ export default function PropertyContactForm({
     });
     const triage = heuristicTriage({ subject, body: `${waText}\n${questions}` });
     const url = buildWhatsAppUrl(prependInquiryScore(waText, triage));
-
-    if (!url) {
-      setError(t("contactWhatsAppNotConfigured"));
+    try {
+      const ok = await storeEnquiry();
+      if (!ok) return;
+      setSaved(true);
+      if (url) {
+        track("whatsapp_click", {
+          label: subject,
+          propertyId: property?.property_id,
+          value: property?.price_usd
+        });
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    } catch (err) {
+      setError(err?.response?.data?.message || t("contactSendError"));
+    } finally {
       setSubmitting(false);
-      return;
     }
-
-    track("contact_submit", { label: subject, propertyId: property?.property_id });
-    window.open(url, "_blank");
-    api
-      .post("/contact", {
-        firstName,
-        lastName,
-        email,
-        phone,
-        message: questions,
-        propertyId: property?.property_id,
-        propertyTitle: property?.title,
-        detailUrl: propertyUrl,
-        serviceLabel: serviceLabel || undefined
-      })
-      .catch(() => {});
-    setFirstName("");
-    setLastName("");
-    setEmail("");
-    setPhone("");
-    setQuestions("");
-    setSubmitting(false);
-    onClose?.();
   }
 
   const content = (
@@ -98,7 +140,7 @@ export default function PropertyContactForm({
       <h2 id="contact-form-title" className="mb-4 text-xl font-semibold text-heading">
         {title}
       </h2>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit} noValidate>
+      <form className="flex flex-col gap-4" onSubmit={handleSend} noValidate>
         <label className={fieldLabel}>
           <span className="font-medium">{t("contactSubject")}</span>
           <Input type="text" name="subject" value={subject} readOnly aria-readonly="true" className="bg-line/30" />
@@ -130,13 +172,38 @@ export default function PropertyContactForm({
           <Textarea name="questions" rows={5} value={questions} onChange={(e) => setQuestions(e.target.value)} placeholder={t("contactQuestionsPlaceholder")} maxLength={5000} />
         </label>
 
+        <label className="flex items-start gap-2 text-sm text-muted">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            required
+          />
+          <span>
+            {t("contactConsent")}{" "}
+            <Link to="/privacy" className="font-medium text-primary hover:underline">
+              {t("privacyTitle")}
+            </Link>
+            .
+          </span>
+        </label>
+
         {error ? (
           <p className="text-sm text-destructive" role="alert">{error}</p>
         ) : null}
+        {saved ? (
+          <p className="text-sm font-medium text-success" role="status">{t("contactSavedThanks")}</p>
+        ) : null}
 
-        <Button type="submit" variant="whatsapp" disabled={submitting}>
-          {submitting ? t("contactOpeningWhatsApp") : t("contactContinueWhatsApp")}
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="submit" disabled={submitting}>
+            {submitting ? t("contactSending") : t("contactSend")}
+          </Button>
+          <Button type="button" variant="whatsapp" disabled={submitting} onClick={handleWhatsApp}>
+            {t("contactContinueWhatsApp")}
+          </Button>
+        </div>
       </form>
     </>
   );

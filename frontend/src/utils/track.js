@@ -15,11 +15,11 @@ const FLUSH_MS = 5000;
 const HEARTBEAT_MS = 30000;
 const IDLE_MS = 10 * 60 * 1000;
 const CAMPAIGN_PARAMS = ["gclid", "gbraid", "wbraid", "fbclid", "msclkid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
-const LEAD_METHOD = {
+const TAP_METHOD = {
   whatsapp_click: "whatsapp",
   phone_click: "phone",
   email_click: "email",
-  contact_submit: "contact_form"
+  telegram_click: "telegram"
 };
 
 let queue = [];
@@ -150,8 +150,18 @@ function flush() {
 function forwardToGa(event, data) {
   const gtag = typeof window !== "undefined" ? window.gtag : null;
   if (typeof gtag !== "function") return;
-  if (LEAD_METHOD[event]) {
-    gtag("event", "generate_lead", { method: LEAD_METHOD[event], listing_id: data.pid || undefined });
+  const listingId = data.pid || undefined;
+  const price = data.v != null ? Number(data.v) : undefined;
+  if (event === "contact_form_submit") {
+    gtag("event", "contact_form_submit", { method: "contact_form", listing_id: listingId, value: price });
+    gtag("event", "generate_lead", { method: "contact_form", listing_id: listingId, value: price });
+  } else if (TAP_METHOD[event]) {
+    gtag("event", TAP_METHOD[event], {
+      method: TAP_METHOD[event],
+      listing_id: listingId,
+      value: price,
+      listing_price: price
+    });
   } else if (event === "list_property_submit") {
     gtag("event", "list_property_submit", {});
   } else if (event === "search" && data.l) {
@@ -169,7 +179,7 @@ export function track(event, { label, propertyId, value, path } = {}) {
   forwardToGa(event, data);
   if (isDisabled()) return;
   queue.push(data);
-  if (LEAD_METHOD[event] || event === "list_property_submit") flush();
+  if (event === "contact_form_submit" || TAP_METHOD[event] || event === "list_property_submit") flush();
 }
 
 export function trackPageView(path) {
@@ -196,19 +206,25 @@ function onClick(e) {
   const el = e.target?.closest?.("a[href], button, [data-track], [role='button']");
   if (!el || el.closest("[data-no-track]")) return;
   const propertyId = el.closest("[data-property-id]")?.getAttribute("data-property-id") || propertyIdFromPath();
+  const priceRaw = el.closest("[data-listing-price]")?.getAttribute("data-listing-price");
+  const value = priceRaw != null && priceRaw !== "" ? Number(priceRaw) : undefined;
   const label = labelFor(el);
   const href = el.tagName === "A" ? el.getAttribute("href") || "" : "";
 
   if (/^https?:\/\/(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com)/i.test(href)) {
-    track("whatsapp_click", { label, propertyId });
+    track("whatsapp_click", { label, propertyId, value });
+    return;
+  }
+  if (/^https?:\/\/(t\.me|telegram\.me)\//i.test(href)) {
+    track("telegram_click", { label, propertyId, value });
     return;
   }
   if (href.startsWith("tel:")) {
-    track("phone_click", { label, propertyId });
+    track("phone_click", { label, propertyId, value });
     return;
   }
   if (href.startsWith("mailto:")) {
-    track("email_click", { label, propertyId });
+    track("email_click", { label, propertyId, value });
     return;
   }
   if (/^https?:\/\//i.test(href)) {

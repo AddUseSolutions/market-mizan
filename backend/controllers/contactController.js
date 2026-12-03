@@ -35,23 +35,7 @@ function buildTransporter() {
 async function postContact(req, res, next) {
   try {
     const to = resolveTeamInbox();
-
     const transporter = buildTransporter();
-    if (!transporter) {
-      return res.status(503).json({
-        message:
-          "Email is not configured (set SMTP_URL or SMTP_HOST and credentials)."
-      });
-    }
-    if (
-      process.env.SMTP_HOST &&
-      (!process.env.SMTP_USER || !process.env.SMTP_PASS)
-    ) {
-      return res.status(503).json({
-        message:
-          "SMTP is incomplete: set SMTP_USER and SMTP_PASS (or use SMTP_URL)."
-      });
-    }
 
     const {
       firstName,
@@ -108,9 +92,23 @@ async function postContact(req, res, next) {
       }
     }
 
+    const formSubject =
+      typeof req.body?.subject === "string" ? req.body.subject.trim().slice(0, 200) : "";
+    const pageUrl =
+      typeof req.body?.pageUrl === "string" && /^https?:\/\//i.test(req.body.pageUrl)
+        ? req.body.pageUrl.trim().slice(0, 2000)
+        : purl;
+    const utmRaw = req.body?.utm && typeof req.body.utm === "object" ? req.body.utm : {};
+    const utm = {};
+    for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "gclid"]) {
+      const value = utmRaw[key];
+      if (typeof value === "string" && value.trim()) utm[key] = value.trim().slice(0, 120);
+    }
+    const utmJson = Object.keys(utm).length ? JSON.stringify(utm) : null;
+
     const subject = `[Market Mizan] Inquiry${listingRef ? ` ${listingRef}` : ""}${
       ptitle ? `: ${ptitle}` : pid && !listingRef ? ` (#${pid})` : ""
-    }`;
+    }${formSubject ? ` — ${formSubject}` : ""}`;
 
     const textLines = [
       "New contact request via Market Mizan",
@@ -124,6 +122,8 @@ async function postContact(req, res, next) {
       `Name: ${fn} ${ln}`,
       `Email: ${em}`,
       ph ? `Phone: ${ph}` : null,
+      formSubject ? `Subject: ${formSubject}` : null,
+      utmJson ? `Campaign: ${utmJson}` : null,
       "",
       "Message:",
       msg || "(empty)",
@@ -151,15 +151,6 @@ async function postContact(req, res, next) {
       process.env.SMTP_USER ||
       `Market Mizan <${PUBLIC_MAILBOX}>`;
 
-    await transporter.sendMail({
-      from,
-      to,
-      replyTo: em,
-      subject,
-      text: textLines.join("\n"),
-      html
-    });
-
     const leadType =
       typeof req.body?.leadType === "string" && req.body.leadType.trim()
         ? req.body.leadType.trim().slice(0, 30)
@@ -172,8 +163,9 @@ async function postContact(req, res, next) {
     await query(
       `INSERT INTO holistic_leads (
         lead_type, service_label, first_name, last_name, email, phone, message,
-        property_id, property_title, detail_url, property_address
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        property_id, property_title, detail_url, property_address,
+        subject, listing_ref, utm, page_url
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         leadType,
         serviceLabel,
@@ -185,9 +177,29 @@ async function postContact(req, res, next) {
         pid || null,
         ptitle || null,
         purl || null,
-        paddr || null
+        paddr || null,
+        formSubject || null,
+        listingRef,
+        utmJson,
+        pageUrl || null
       ]
-    ).catch((err) => console.warn("holistic_leads insert:", err.message));
+    );
+
+    let emailed = false;
+    try {
+      if (!transporter) throw new Error("SMTP is not configured");
+      await transporter.sendMail({
+        from,
+        to,
+        replyTo: em,
+        subject,
+        text: textLines.join("\n"),
+        html
+      });
+      emailed = true;
+    } catch (err) {
+      console.error("contact email failed (lead already stored):", err.message);
+    }
 
     const { recordInquiry } = require("../utils/inquiryStore");
     recordInquiry({
@@ -199,7 +211,7 @@ async function postContact(req, res, next) {
       body: textLines.join("\n")
     }).catch((err) => console.warn("inquiry triage:", err.message));
 
-    res.json({ ok: true });
+    res.json({ ok: true, stored: true, emailed });
   } catch (e) {
     next(e);
   }

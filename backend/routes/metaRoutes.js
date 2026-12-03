@@ -1,6 +1,6 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
-const { getFilterOptions, getPriceHistogram, getPublicSitemap, getFxRate } = require("../controllers/metaController");
+const { getFilterOptions, getPriceHistogram, getPublicSitemap, getFxRate, getListingShells } = require("../controllers/metaController");
 const { getNeighborhoodStats } = require("../controllers/adminController");
 const { getMapListings } = require("../controllers/mapListingsController");
 const { getPublicMarketTicker } = require("../controllers/marketIndexController");
@@ -24,5 +24,6 @@ router.get("/map-listings", mapDumpLimiter, antiScrapeListings, getMapListings);
 router.get("/market-ticker", getPublicMarketTicker);
 router.get("/fx", getFxRate);
 router.get("/sitemap.xml", getPublicSitemap);
+router.get("/listing-shells", getListingShells);
 
 module.exports = router;

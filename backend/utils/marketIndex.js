@@ -22,9 +22,10 @@ const {
   listingModeJs,
   canonicalDetailUrlSql,
   furnishedListingSqlFast,
-  publicCatalogWhereSql
+  publicCatalogWhereSql,
+  MIN_PPS_USD
 } = require("./listingFilters");
-const { getEtbPerUsd } = require("./fxRate");
+const { getEtbPerUsd, getEtbPerUsdForDate } = require("./fxRate");
 const { formatListingRef } = require("./listingRef");
 const { cleanTitle } = require("./cleanTitle");
 
@@ -58,6 +59,15 @@ function maxPpsSql(modeExpr) {
   return `CASE WHEN ${modeExpr} = 'rent' THEN ${MAX_PPS_RENT_USD} ELSE ${MAX_PPS_SALE_USD} END`;
 }
 
+/** House-rent under $8/m² and apartment-rent under $3/m² are size errors, not a market. */
+function minPpsSql(classExpr, modeExpr) {
+  return `CASE
+    WHEN ${modeExpr} = 'rent' AND ${classExpr} = 'house' THEN 8
+    WHEN ${modeExpr} = 'rent' THEN 3
+    ELSE ${MIN_PPS_USD}
+  END`;
+}
+
 function districtSql() {
   return `TRIM(COALESCE(NULLIF(canonical_area, ''), 'Unassigned'))`;
 }
@@ -78,6 +88,8 @@ async function ensureMarketIndexSchema() {
       )
     `);
     await query("CREATE INDEX IF NOT EXISTS idx_market_index_date ON market_index_snapshots (snapshot_date)");
+    await query("ALTER TABLE market_index_snapshots ADD COLUMN IF NOT EXISTS fx_etb_per_usd NUMERIC(12,4)");
+    await query("ALTER TABLE market_index_snapshots ADD COLUMN IF NOT EXISTS avg_pps_etb NUMERIC(15,2)");
     return;
   }
   await query(`
@@ -94,6 +106,16 @@ async function ensureMarketIndexSchema() {
       KEY idx_market_index_date (snapshot_date)
     )
   `);
+  for (const sql of [
+    "ALTER TABLE market_index_snapshots ADD COLUMN fx_etb_per_usd DECIMAL(12,4) NULL",
+    "ALTER TABLE market_index_snapshots ADD COLUMN avg_pps_etb DECIMAL(15,2) NULL"
+  ]) {
+    try {
+      await query(sql);
+    } catch (error) {
+      if (!/duplicate|already exists/i.test(String(error.message || ""))) throw error;
+    }
+  }
 }
 
 /**
@@ -109,7 +131,7 @@ async function computeLiveBuckets({ asOfDate = null } = {}) {
   const districtExpr = districtSql();
   const areaExpr = areaM2Sql(classExpr, modeExpr);
   const pps = `(${usd}) / NULLIF(${areaExpr}, 0)`;
-  const ppsOk = `${usd} IS NOT NULL AND ${areaExpr} IS NOT NULL AND ${areaExpr} > 0 AND (${pps}) > 0 AND (${pps}) <= (${maxPpsSql(modeExpr)})`;
+  const ppsOk = `${usd} IS NOT NULL AND ${areaExpr} IS NOT NULL AND ${areaExpr} > 0 AND (${pps}) >= (${minPpsSql(classExpr, modeExpr)}) AND (${pps}) <= (${maxPpsSql(modeExpr)})`;
 
   let visibilitySql = "is_active = TRUE";
   const params = [];
@@ -195,7 +217,8 @@ async function computeLiveDistrictTicker({
   const areaExpr = areaM2Sql(classExpr, modeExpr);
   const pps = `(${usd}) / NULLIF(${areaExpr}, 0)`;
   const maxPps = mode === "rent" ? MAX_PPS_RENT_USD : MAX_PPS_SALE_USD;
-  const ppsOk = `${usd} IS NOT NULL AND ${areaExpr} IS NOT NULL AND ${areaExpr} > 0 AND (${pps}) > 0 AND (${pps}) <= ${maxPps}`;
+  const floor = mode === "rent" ? (cls === "house" ? 8 : 3) : MIN_PPS_USD;
+  const ppsOk = `${usd} IS NOT NULL AND ${areaExpr} IS NOT NULL AND ${areaExpr} > 0 AND (${pps}) >= ${floor} AND (${pps}) <= ${maxPps}`;
   const catalog = tickerCatalogWhereSql(asOfDate);
   const clauses = [
     catalog.sql,
@@ -747,13 +770,31 @@ function tickerFromReport(report, { propertyClass = "apartment", listingMode = "
         .filter((i) => i.property_class === cls && i.listing_mode === mode && i.listing_count > 0)
         .sort((a, b) => b.listing_count - a.listing_count || a.district.localeCompare(b.district))
         .slice(0, TOP_DISTRICTS)
-  ).map((i) => ({
-    district: i.district,
-    avgPpsUsd: i.avg_pps_usd != null ? Math.round(Number(i.avg_pps_usd) * 100) / 100 : null,
-    listingCount: i.listing_count,
-    momPpsPct: i.mom_pps_pct,
-    momCountPct: i.mom_count_pct
-  }));
+  ).map((i) => {
+    let avg = i.avg_pps_usd != null ? Math.round(Number(i.avg_pps_usd) * 100) / 100 : null;
+    const prev = i.prev_avg_pps_usd != null ? Number(i.prev_avg_pps_usd) : null;
+    const floor = mode === "rent" ? (cls === "house" ? 8 : 3) : MIN_PPS_USD;
+    if (avg != null && avg < floor) avg = null;
+    let mom = i.mom_pps_pct;
+    // Do not publish a day/week/month level that moved more than 100% — keep the last figure.
+    if (avg != null && prev != null && prev > 0 && (avg / prev > 2 || avg / prev < 0.5)) {
+      avg = Math.round(prev * 100) / 100;
+      mom = null;
+    }
+    return {
+      district: i.district,
+      avgPpsUsd: avg,
+      listingCount: i.listing_count,
+      momPpsPct: mom,
+      momCountPct: i.mom_count_pct
+    };
+  }).filter((i) => i.avgPpsUsd == null || i.avgPpsUsd >= (mode === "rent" ? (cls === "house" ? 8 : 3) : MIN_PPS_USD));
+
+  const priced = items.map((i) => i.avgPpsUsd).filter((n) => n != null).sort((a, b) => a - b);
+  const mid = priced.length ? priced[Math.floor(priced.length / 2)] : null;
+  const published = mid && priced.length >= 3
+    ? items.filter((i) => i.avgPpsUsd == null || (i.avgPpsUsd >= mid * 0.5 && i.avgPpsUsd <= mid * 2))
+    : items;
 
   return {
     generatedAt: report.generatedAt,
@@ -763,7 +804,7 @@ function tickerFromReport(report, { propertyClass = "apartment", listingMode = "
     compareDate: report.compareDate,
     compareLabel: report.compareLabel || null,
     currentMonth: report.currentMonth || null,
-    items,
+    items: published.filter((i) => i.avgPpsUsd != null),
     datasets: PRIMARY_DATASETS.map((d) => ({
       propertyClass: d.propertyClass,
       listingMode: d.listingMode,

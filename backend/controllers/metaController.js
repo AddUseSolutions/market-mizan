@@ -194,6 +194,49 @@ async function getPriceHistogramHandler(req, res, next) {
   }
 }
 
+/** Titles + short blurbs so the static build can ship per-listing HTML (status 200 + meta). */
+async function getListingShells(req, res, next) {
+  try {
+    const [rows] = await query(
+      `SELECT property_id,
+              title,
+              LEFT(REGEXP_REPLACE(COALESCE(description_original, description, ''), '\\s+', ' ', 'g'), 180) AS blurb
+       FROM properties
+       WHERE ${publicCatalogWhereSql(dialect)}
+       ORDER BY last_seen DESC
+       LIMIT 5000`
+    );
+    res.json({
+      listings: (rows || []).map((row) => ({
+        property_id: row.property_id,
+        title: row.title,
+        blurb: row.blurb
+      }))
+    });
+  } catch (error) {
+    // MySQL has no REGEXP_REPLACE with the same signature — fall back.
+    try {
+      const [rows] = await query(
+        `SELECT property_id, title,
+                LEFT(COALESCE(description_original, description, ''), 180) AS blurb
+         FROM properties
+         WHERE ${publicCatalogWhereSql(dialect)}
+         ORDER BY last_seen DESC
+         LIMIT 5000`
+      );
+      res.json({
+        listings: (rows || []).map((row) => ({
+          property_id: row.property_id,
+          title: row.title,
+          blurb: row.blurb
+        }))
+      });
+    } catch (err2) {
+      next(err2);
+    }
+  }
+}
+
 /** XML sitemap of active listing detail URLs (for Search Console / build scripts). */
 async function getPublicSitemap(req, res, next) {
   try {
@@ -254,5 +297,6 @@ module.exports = {
   runScraperNow,
   getPriceHistogram: getPriceHistogramHandler,
   getPublicSitemap,
+  getListingShells,
   getFxRate
 };

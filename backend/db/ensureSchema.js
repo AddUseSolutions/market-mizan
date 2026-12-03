@@ -564,6 +564,10 @@ async function ensureHolisticLeadsSchema() {
     `);
     await query("CREATE INDEX IF NOT EXISTS idx_holistic_leads_created ON holistic_leads(created_at DESC)");
     await query("CREATE INDEX IF NOT EXISTS idx_holistic_leads_property ON holistic_leads(property_id)");
+    await query("ALTER TABLE holistic_leads ADD COLUMN IF NOT EXISTS subject VARCHAR(200)");
+    await query("ALTER TABLE holistic_leads ADD COLUMN IF NOT EXISTS listing_ref VARCHAR(20)");
+    await query("ALTER TABLE holistic_leads ADD COLUMN IF NOT EXISTS utm TEXT");
+    await query("ALTER TABLE holistic_leads ADD COLUMN IF NOT EXISTS page_url TEXT");
     return;
   }
 
@@ -585,6 +589,18 @@ async function ensureHolisticLeadsSchema() {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  for (const sql of [
+    "ALTER TABLE holistic_leads ADD COLUMN subject VARCHAR(200) NULL",
+    "ALTER TABLE holistic_leads ADD COLUMN listing_ref VARCHAR(20) NULL",
+    "ALTER TABLE holistic_leads ADD COLUMN utm TEXT NULL",
+    "ALTER TABLE holistic_leads ADD COLUMN page_url TEXT NULL"
+  ]) {
+    try {
+      await query(sql);
+    } catch (error) {
+      if (!/duplicate|already exists/i.test(String(error.message || ""))) throw error;
+    }
+  }
 }
 
 module.exports = {

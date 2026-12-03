@@ -233,11 +233,11 @@ function PropertyDetailPage() {
     return (
       <Container className="py-12">
         <h1 className="text-xl font-semibold text-brand-deep">
-          {loadState === "missing" ? "Listing not found" : "Could not load this listing"}
+          {loadState === "missing" ? "This home is no longer listed" : "Could not load this listing"}
         </h1>
         <p className="mt-2 text-muted">
           {loadState === "missing"
-            ? "This property may have been removed or is no longer active."
+            ? "It may have been removed. Browse similar homes on Market Mizan."
             : "Please try again in a moment."}
         </p>
         <Link className="mt-6 inline-block text-sm font-medium text-primary hover:underline" to="/">
@@ -284,7 +284,11 @@ function PropertyDetailPage() {
   ];
 
   return (
-    <main className={cn("w-full overflow-x-hidden", verified && "ring-1 ring-inset ring-verified/20")}>
+    <main
+      className={cn("w-full overflow-x-hidden", verified && "ring-1 ring-inset ring-verified/20")}
+      data-property-id={property.property_id}
+      data-listing-price={property.price_usd ?? ""}
+    >
       <SeoHead
         title={pageTitle}
         description={

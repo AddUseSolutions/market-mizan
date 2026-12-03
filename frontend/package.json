@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "prebuild": "node scripts/generate-sitemap.mjs",
-    "build": "vite build && node scripts/spa-fallback-copy.mjs",
+    "build": "vite build && node scripts/spa-fallback-copy.mjs && node scripts/emit-property-shells.mjs",
     "preview": "vite preview",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "test": "node src/utils/compareProperty.test.js && node src/utils/pricing.test.js && node src/utils/exifGps.test.js && node src/utils/listingStatus.test.js && node src/utils/neighborhoodMapPoint.test.js && node src/utils/inquiryScore.test.js && node src/data/addisSubcities.test.js && node src/utils/cleanTitle.test.js && node src/utils/listingMapPins.test.js && node src/utils/listingSearchUi.test.js"
