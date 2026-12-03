@@ -3,6 +3,7 @@ const rateLimit = require("express-rate-limit");
 const {
   getProperties,
   getPropertyById,
+  getPropertiesBatch,
   getFeatured,
   submitListing,
   getPriceHistory
@@ -35,6 +36,7 @@ const listLimiter = rateLimit({
 });
 
 router.get("/", listLimiter, antiScrapeListings, getProperties);
+router.get("/batch", listLimiter, antiScrapeListings, getPropertiesBatch);
 router.get("/featured", listLimiter, antiScrapeListings, getFeatured);
 router.post(
   "/submit-listing",

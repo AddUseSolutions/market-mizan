@@ -21,7 +21,7 @@ try {
 const MEDIA_KEY_RE = /^[a-f0-9]{32}$/;
 const PUBLIC_VARIANTS = ["lg", "sm"];
 const VARIANT_SPECS = {
-  lg: { maxDim: 3200, quality: 90, chromaSubsampling: "4:4:4" },
+  lg: { maxDim: 1600, quality: 82, chromaSubsampling: "4:2:0" },
   sm: { maxDim: 960, quality: 80, chromaSubsampling: "4:2:0" }
 };
 const DATA_URL_RE = /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/is;

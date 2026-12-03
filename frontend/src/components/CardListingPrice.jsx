@@ -1,5 +1,6 @@
 import { hasPlausiblePrice, isRentalListing } from "../utils/pricing";
 import { cn } from "../utils/cn";
+import { useDisplayCurrency } from "../context/CurrencyContext";
 
 const INTEGER_FORMAT = { maximumFractionDigits: 0, minimumFractionDigits: 0 };
 
@@ -40,6 +41,7 @@ export function listingModeBadgeLabel(property, t) {
 }
 
 export default function CardListingPrice({ property, onRequestLabel, t, variant = "bar" }) {
+  const { currency } = useDisplayCurrency();
   if (!hasPlausiblePrice(property)) {
     if (variant === "compact") {
       return <p className="mt-1 text-sm font-medium text-muted">{onRequestLabel}</p>;
@@ -62,23 +64,11 @@ export default function CardListingPrice({ property, onRequestLabel, t, variant 
   const usd = property?.price_usd != null ? Number(property.price_usd) : null;
   const etbText = displayAmount(etb);
   const usdText = displayAmount(usd);
+  const preferUsd = currency !== "ETB";
+  const primary = preferUsd ? (usdText ? `$${usdText}` : etbText ? `ETB ${etbText}` : null) : etbText ? `ETB ${etbText}` : usdText ? `$${usdText}` : null;
 
   if (variant === "compact") {
-    return (
-      <p className="mt-1 text-sm font-semibold leading-snug text-brand-deep">
-        {etbText ? (
-          <span>
-            <span className="font-medium text-muted">ETB </span>
-            {etbText}
-          </span>
-        ) : null}
-        {usdText ? (
-          <span className={etbText ? "text-muted" : ""}>
-            {etbText ? " · " : null}${usdText}
-          </span>
-        ) : null}
-      </p>
-    );
+    return <p className="mt-1 text-sm font-semibold leading-snug text-brand-deep">{primary}</p>;
   }
 
   if (variant === "bar") {
@@ -90,32 +80,13 @@ export default function CardListingPrice({ property, onRequestLabel, t, variant 
         )}
       >
         <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5">
-          {etbText ? (
-            <span>
-              <span className="font-medium text-white/85">ETB </span>
-              <span className="text-white">{etbText}</span>
-            </span>
-          ) : null}
-          {usdText ? (
-            <>
-              {etbText ? <span className="font-normal text-white/40">|</span> : null}
-              <span className="text-sm text-white/90 sm:text-inherit">${usdText}</span>
-            </>
-          ) : null}
+          <span className="text-white">{primary}</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl bg-brand-muted px-3 py-1.5">
-      {etbText ? (
-        <div className="flex items-baseline gap-1 font-semibold text-brand-deep">
-          <span className="text-xs font-medium uppercase">ETB</span>
-          <span>{etbText}</span>
-        </div>
-      ) : null}
-      {usdText ? <div className="font-medium text-muted">${usdText}</div> : null}
-    </div>
+    <div className="rounded-2xl bg-brand-muted px-3 py-1.5 font-semibold text-brand-deep">{primary}</div>
   );
 }

@@ -50,7 +50,7 @@ export default function HomeHero({
     <section
       className={cn(
         "relative z-30 transition-[min-height] duration-300",
-        compact && "sticky top-0 border-b border-line/40 shadow-soft"
+        compact && "border-b border-line/40 shadow-soft"
       )}
     >
       <div

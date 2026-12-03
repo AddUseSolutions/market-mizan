@@ -4,6 +4,7 @@ import { HmloBadge } from "./HmloBadge";
 import { Button } from "./ui";
 import { IconArrowRight, IconBuilding } from "./icons/HeroIcons";
 import { cn } from "../utils/cn";
+import { useDisplayCurrency, CurrencyToggle } from "../context/CurrencyContext";
 
 function PriceWavePattern() {
   return (
@@ -63,7 +64,9 @@ export default function PropertyPricingSidebar({
   t,
   className,
 }) {
+  const { currency } = useDisplayCurrency();
   const lines = getPriceLines(property, { onRequestLabel: t("priceOnRequest") });
+  const preferUsd = currency !== "ETB";
   const sqmRaw = formatPricePerSqm(property);
   const sqm = parseSqmLines(sqmRaw);
   const hasPrice = hasPlausiblePrice(property);
@@ -80,28 +83,23 @@ export default function PropertyPricingSidebar({
             <span className="h-px w-4 bg-white/40" aria-hidden />
             {t("detailPrice")}
           </div>
-          {lines.onRequest ? (
-            <p className="mt-2 text-lg font-semibold text-white/90">{lines.label}</p>
-          ) : (
-            <>
-              {lines.etb ? (
-                <p className="mt-2 break-words text-xl font-bold leading-tight text-white sm:text-2xl">{lines.etb}</p>
-              ) : null}
-              {lines.usd ? (
-                <p className="mt-1 text-base font-semibold text-white/90">{lines.usd}</p>
-              ) : null}
-            </>
-          )}
+          <div className="mt-2 flex items-start justify-between gap-3">
+            {lines.onRequest ? (
+              <p className="text-lg font-semibold text-white/90">{lines.label}</p>
+            ) : (
+              <p className="break-words text-xl font-bold leading-tight text-white sm:text-2xl">
+                {preferUsd ? lines.usd || lines.etb : lines.etb || lines.usd}
+              </p>
+            )}
+            <CurrencyToggle className="shrink-0 border-white/30 bg-white/10 [&_button]:text-white" />
+          </div>
         </div>
       </div>
 
       <div>
         {hasPrice && sqmRaw ? (
           <DetailRow icon={IconTag} label={t("detailPricePerSqm")}>
-            <div className="space-y-0.5">
-              {sqm.etb ? <div>{sqm.etb}</div> : null}
-              {sqm.usd ? <div className="text-sm font-medium text-muted">{sqm.usd}</div> : null}
-            </div>
+            <div>{preferUsd ? sqm.usd || sqm.etb : sqm.etb || sqm.usd}</div>
           </DetailRow>
         ) : null}
 

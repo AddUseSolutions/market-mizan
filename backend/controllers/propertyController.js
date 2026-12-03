@@ -231,6 +231,27 @@ async function getProperties(req, res, next) {
   }
 }
 
+async function getPropertiesBatch(req, res, next) {
+  try {
+    const ids = [...new Set(String(req.query.ids || "").split(",").map((s) => s.trim()).filter(Boolean))].slice(0, 3);
+    if (!ids.length) return res.json({ properties: [] });
+    const medians = await getAreaMedians();
+    const placeholders = ids.map(() => "?").join(", ");
+    const [rows] = await query(
+      `SELECT * FROM properties WHERE is_active = TRUE AND property_id IN (${placeholders})`,
+      ids
+    );
+    const byId = new Map((rows || []).map((row) => [row.property_id, row]));
+    const properties = ids
+      .map((id) => byId.get(id))
+      .filter(Boolean)
+      .map((row) => enrichPropertyList(row, medians, req.user));
+    res.json({ properties });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function getPropertyById(req, res, next) {
   try {
     const { property_id } = req.params;
@@ -324,17 +345,26 @@ async function submitListing(req, res, next) {
     const latitude = Number(body.latitude);
     const longitude = Number(body.longitude);
 
-    if (!title || !type || !listingMode || !availableFrom || !contactName || !contactEmail) {
+    if (!title || !type || !listingMode || !availableFrom || !contactName) {
       const missing = [];
       if (!title) missing.push("title");
       if (!type) missing.push("property type");
       if (!listingMode) missing.push("listing mode");
       if (!availableFrom) missing.push("available-from date");
       if (!contactName) missing.push("contact name");
-      if (!contactEmail) missing.push("valid contact email");
       return res.status(400).json({
         message: `Please complete: ${missing.join(", ")}.`
       });
+    }
+    const emailOk = Boolean(contactEmail) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail);
+    if (contactEmail && !emailOk) {
+      return res.status(400).json({ message: "Please enter a valid contact email, or leave it empty and give a phone number." });
+    }
+    if (!emailOk && !contactPhone) {
+      return res.status(400).json({ message: "Please give a contact email or a phone number." });
+    }
+    if (!req.files?.length) {
+      return res.status(400).json({ message: "Please add at least one photo." });
     }
     if (!Number.isFinite(priceEtb) || priceEtb <= 0) {
       return res.status(400).json({ message: "Price must be a valid number." });
@@ -343,9 +373,12 @@ async function submitListing(req, res, next) {
     if (!priceCheck.ok) {
       return res.status(400).json({ message: priceCheck.message });
     }
-    if (!Number.isFinite(sizeM2) || sizeM2 <= 0) {
-      return res.status(400).json({ message: "Size must be a valid number." });
+    const sale = String(listingMode).toLowerCase().includes("sale");
+    const sizeOk = Number.isFinite(sizeM2) && sizeM2 > 0;
+    if (sale && !sizeOk) {
+      return res.status(400).json({ message: "Sale listings need a unit size in m²." });
     }
+    const sizeValue = sizeOk ? sizeM2 : null;
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
       return res.status(400).json({ message: "Please pin a valid location on the map." });
     }
@@ -365,7 +398,8 @@ async function submitListing(req, res, next) {
     const imagesJson = JSON.stringify(imageUrls);
 
     const descriptionOriginal = notes || null;
-    const descriptionSummary = aiDescription || null;
+    const { stripLocationFromSummary } = require("../utils/openaiHelper");
+    const descriptionSummary = aiDescription ? stripLocationFromSummary(aiDescription) : null;
 
     const submissionPayload = {
       title,
@@ -373,7 +407,7 @@ async function submitListing(req, res, next) {
       property_type: type,
       property_category: category || null,
       price: priceEtb,
-      size_m2: sizeM2,
+      size_m2: sizeValue,
       land_area_m2: landAreaM2,
       rooms,
       bedrooms,
@@ -399,7 +433,12 @@ async function submitListing(req, res, next) {
       description_summary: descriptionSummary,
       location_area: locationArea,
       location_city: locationCity,
-      images: imageUrls
+      images: imageUrls,
+      features: String(body.amenities || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 12)
     };
 
     let autoPublished = false;
@@ -438,15 +477,15 @@ async function submitListing(req, res, next) {
         available_from, contact_name, contact_email, contact_phone, latitude, longitude, notes,
         price_etb, price_usd, fx_rate_etb_usd, fx_rate_date, ai_title_suggestion, ai_description,
         description_original, description_summary,
-        location_area, location_city, images, status, published_property_id, reviewed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${autoPublished ? "NOW()" : "NULL"})`;
+        location_area, location_city, images, features, status, published_property_id, reviewed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${autoPublished ? "NOW()" : "NULL"})`;
     const insertParams = [
-      title, listingMode, type, category || null, priceEtb, sizeM2, landAreaM2,
+      title, listingMode, type, category || null, priceEtb, sizeValue, landAreaM2,
       rooms, bedrooms, bathrooms, kitchens, livingRooms, maidBedrooms, maidBathrooms,
       availableFrom, contactName, contactEmail, contactPhone || null, latitude, longitude, notes || null,
       priceEtb, priceUsd, etbPerUsd, fxDate, aiTitle || null, aiDescription || null,
       descriptionOriginal, descriptionSummary,
-      locationArea || null, locationCity, imagesJson,
+      locationArea || null, locationCity, imagesJson, JSON.stringify(submissionPayload.features),
       autoPublished ? "published" : "pending",
       propertyId
     ];
@@ -520,6 +559,7 @@ async function submitListing(req, res, next) {
 
 module.exports = {
   getProperties,
+  getPropertiesBatch,
   getPropertyById,
   getFeatured,
   submitListing,

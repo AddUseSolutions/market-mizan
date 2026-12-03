@@ -54,15 +54,17 @@ function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
 }
 
-function collectSubmitErrors(form) {
+function collectSubmitErrors(form, imageCount) {
   const errors = [];
   if (!String(form.title || "").trim()) errors.push("listing title");
   if (!form.propertyType) errors.push("property type");
   if (!form.listingMode) errors.push("listing mode");
   if (!form.availableFrom) errors.push("available-from date");
   if (!String(form.contactName || "").trim()) errors.push("contact name");
-  if (!String(form.contactEmail || "").trim()) errors.push("contact email");
-  else if (!isValidEmail(form.contactEmail)) errors.push("valid contact email");
+  const email = String(form.contactEmail || "").trim();
+  const phone = String(form.contactPhone || "").trim();
+  if (email && !isValidEmail(email)) errors.push("valid contact email");
+  if (!email && phone.length < 6) errors.push("contact email or phone");
   if (!form.locationArea) errors.push("sub-city area");
   if (!form.price || Number(form.price) <= 0) errors.push("price");
   else {
@@ -74,7 +76,8 @@ function collectSubmitErrors(form) {
       errors.push("sale price (minimum ETB 500,000 — check for typos)");
     }
   }
-  if (!form.sizeM2 || Number(form.sizeM2) <= 0) errors.push("unit size");
+  if (form.listingMode === "for_sale" && (!form.sizeM2 || Number(form.sizeM2) <= 0)) errors.push("unit size");
+  if (!imageCount) errors.push("at least one photo");
   if (!isInAddisBounds(form.latitude, form.longitude)) {
     errors.push("map pin inside Addis Ababa");
   }
@@ -155,6 +158,7 @@ export default function ListYourPropertyPage() {
     contactEmail: "",
     contactPhone: "",
     notes: "",
+    amenities: "",
     aiTitleSuggestion: "",
     latitude: INITIAL_PIN.lat,
     longitude: INITIAL_PIN.lng
@@ -195,13 +199,17 @@ export default function ListYourPropertyPage() {
   function validateCurrentStep() {
     if (step === 1) return form.propertyCategory && form.propertyType;
     if (step === 2) {
+      const sizeOk = form.listingMode !== "for_sale" || form.sizeM2;
       if (form.propertyCategory === "land") {
-        return form.price && form.sizeM2 && form.locationArea;
+        return form.price && sizeOk && form.locationArea && images.length > 0;
       }
-      return form.price && form.sizeM2 && form.bedrooms && form.bathrooms !== "" && form.locationArea;
+      return form.price && sizeOk && form.bedrooms && form.bathrooms !== "" && form.locationArea && images.length > 0;
     }
     if (step === 3) {
-      return form.availableFrom && form.contactName && form.contactEmail &&
+      const email = String(form.contactEmail || "").trim();
+      const phone = String(form.contactPhone || "").trim();
+      const contactOk = (email && isValidEmail(email)) || phone.length >= 6;
+      return form.availableFrom && form.contactName && contactOk &&
         isInAddisBounds(form.latitude, form.longitude);
     }
     return Boolean(form.title);
@@ -263,7 +271,7 @@ export default function ListYourPropertyPage() {
       const picked = files.slice(0, room);
       const prepared = [];
       for (const file of picked) {
-        prepared.push(await prepareListingPhoto(file, { maxBytes: MAX_IMAGE_BYTES }));
+        prepared.push(await prepareListingPhoto(file, { maxBytes: MAX_IMAGE_BYTES, maxDim: 1600 }));
       }
       const failed = picked.filter((_, idx) => !prepared[idx]);
       const ok = prepared.filter(Boolean);
@@ -367,7 +375,7 @@ export default function ListYourPropertyPage() {
     setError("");
     setSuccess("");
 
-    const missing = collectSubmitErrors(form);
+    const missing = collectSubmitErrors(form, images.length);
     if (missing.length) {
       setError(`Please complete: ${missing.join(", ")}. Use Back to fix earlier steps if needed.`);
       return;
@@ -422,6 +430,7 @@ export default function ListYourPropertyPage() {
         contactEmail: "",
         contactPhone: "",
         notes: "",
+        amenities: "",
         aiTitleSuggestion: "",
         latitude: INITIAL_PIN.lat,
         longitude: INITIAL_PIN.lng
@@ -524,8 +533,8 @@ export default function ListYourPropertyPage() {
                   </span>
                 </label>
                 <label className={fieldLabel}>
-                  <span className={labelText}><RequiredLabel>Unit size (m²)</RequiredLabel></span>
-                  <Input type="number" min="1" value={form.sizeM2} onChange={(e) => setField("sizeM2", e.target.value)} required />
+                  <span className={labelText}>{form.listingMode === "for_sale" ? <RequiredLabel>Unit size (m²)</RequiredLabel> : "Unit size (m², optional for rent)"}</span>
+                  <Input type="number" min="1" value={form.sizeM2} onChange={(e) => setField("sizeM2", e.target.value)} required={form.listingMode === "for_sale"} />
                 </label>
                 <label className={fieldLabel}>
                   <span className={labelText}>Land size (m²)</span>
@@ -579,7 +588,7 @@ export default function ListYourPropertyPage() {
                 </fieldset>
                 <div className={`${fieldLabel} col-span-full`}>
                   <span className={labelText}>
-                    Photos ({images.length}/{MAX_PHOTOS})
+                    <RequiredLabel>Photos ({images.length}/{MAX_PHOTOS})</RequiredLabel>
                   </span>
                   <div className="flex flex-wrap gap-2">
                     <label
@@ -640,13 +649,44 @@ export default function ListYourPropertyPage() {
                     <Input value={form.contactName} onChange={(e) => setField("contactName", e.target.value)} required />
                   </label>
                   <label className={fieldLabel}>
-                    <span className={labelText}><RequiredLabel>Contact email</RequiredLabel></span>
-                    <Input type="email" value={form.contactEmail} onChange={(e) => setField("contactEmail", e.target.value)} required />
+                    <span className={labelText}>Contact email</span>
+                    <Input type="email" value={form.contactEmail} onChange={(e) => setField("contactEmail", e.target.value)} />
                   </label>
                   <label className={fieldLabel}>
                     <span className={labelText}>Contact phone</span>
                     <Input value={form.contactPhone} onChange={(e) => setField("contactPhone", e.target.value)} />
                   </label>
+                  <p className="col-span-full text-xs text-muted">Email or phone is required. One of the two is enough.</p>
+                  <fieldset className="col-span-full rounded-lg border border-line p-4">
+                    <legend className="px-1 text-sm font-semibold text-primary">Amenities</legend>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {[
+                        ["Gym", "Gym"],
+                        ["Swimming pool", "Swimming pool"],
+                        ["Spa", "Spa"],
+                        ["Rooftop terrace", "Rooftop terrace"],
+                        ["Generator", "Generator"],
+                        ["Backup water", "Backup water"],
+                        ["24h security", "24h security"]
+                      ].map(([value, label]) => {
+                        const selected = form.amenities.split(",").map((s) => s.trim()).filter(Boolean);
+                        const on = selected.includes(value);
+                        return (
+                          <label key={value} className="flex items-center gap-2 text-sm text-brand-deep">
+                            <input
+                              type="checkbox"
+                              checked={on}
+                              onChange={() => {
+                                const next = on ? selected.filter((item) => item !== value) : [...selected, value];
+                                setField("amenities", next.join(", "));
+                              }}
+                            />
+                            {label}
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
                   <label className={`${fieldLabel} col-span-full`}>
                     <span className={labelText}>Additional notes (optional)</span>
                     <Textarea value={form.notes} onChange={(e) => setField("notes", e.target.value)} rows={4} />

@@ -282,6 +282,9 @@ async function ensureListingSubmissionsSchema() {
     for (const col of subCols) {
       await query(`ALTER TABLE listing_submissions ADD COLUMN IF NOT EXISTS ${col}`);
     }
+    await query("ALTER TABLE listing_submissions ALTER COLUMN size_m2 DROP NOT NULL");
+    await query("ALTER TABLE listing_submissions ALTER COLUMN contact_email DROP NOT NULL");
+    await query("ALTER TABLE listing_submissions ADD COLUMN IF NOT EXISTS features TEXT");
     return;
   }
 
@@ -325,6 +328,13 @@ async function ensureListingSubmissionsSchema() {
     } catch (e) {
       if (e.errno !== 1060) throw e;
     }
+  }
+  try {
+    await query("ALTER TABLE listing_submissions MODIFY size_m2 DECIMAL(10,2) NULL");
+    await query("ALTER TABLE listing_submissions MODIFY contact_email VARCHAR(254) NULL");
+    await query("ALTER TABLE listing_submissions ADD COLUMN features TEXT NULL");
+  } catch (e) {
+    if (e.errno !== 1060) throw e;
   }
 }
 

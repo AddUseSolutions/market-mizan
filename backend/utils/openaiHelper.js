@@ -88,13 +88,24 @@ async function suggestTitles(facts) {
   return parsed.length ? parsed : null;
 }
 
+function stripLocationFromSummary(text) {
+  return String(text || "")
+    .replace(/\b(in|at|near)\s+(bole|yeka|kirkos|arada|lideta|gullele|kolfe|akaki|nifas silk|nefas silk|lemi kura|addis ababa|addis|woreda|kebele)\b[^,.]*/gi, "")
+    .replace(/\b(woreda|kebele|house\s*no\.?|street|road|avenue)\s*[:#-]?\s*[\w\d/-]+/gi, "")
+    .replace(/\b(in|at|near)\s*(?=[,.])/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.])/g, "$1")
+    .replace(/,\s*\./g, ".")
+    .trim();
+}
+
 async function suggestDescription(facts) {
   const text = await chatCompletion(
-    "Write a factual property summary for Market Mizan (max 120 words). Only hard facts. No copied marketing text. English.",
+    "Write a factual property summary for Market Mizan (max 120 words). Only hard facts: rooms, size, furnishing, condition. Do not mention street, house number, woreda, kebele, sub-city, or city. No copied marketing text. English.",
     JSON.stringify(facts),
     350
   );
-  return text;
+  return text ? stripLocationFromSummary(text) : text;
 }
 
-module.exports = { suggestTitles, suggestDescription, chatCompletion };
+module.exports = { suggestTitles, suggestDescription, chatCompletion, stripLocationFromSummary };

@@ -17,6 +17,7 @@ import { formatInteger } from "../utils/formatNumber";
 import { track } from "../utils/track";
 import { Container, Section, Select, Eyebrow } from "../components/ui";
 import { hasActiveListingSearch, scrollListingsIntoView } from "../utils/listingSearchUi";
+import { CurrencyToggle } from "../context/CurrencyContext";
 
 const PAGE_SIZE = 12;
 
@@ -233,7 +234,10 @@ function HomePage() {
             </h2>
 
             <div className="mt-4 flex flex-col gap-3 sm:hidden">
-              {sortControl}
+              <div className="flex items-center justify-between gap-3">
+                {sortControl}
+                <CurrencyToggle />
+              </div>
               <p className="text-sm text-muted">
                 {t("showingPerPage", { n: PAGE_SIZE })}{pageSubtitle}
               </p>
@@ -243,7 +247,10 @@ function HomePage() {
               <p className="text-sm text-muted">
                 {t("showingPerPage", { n: PAGE_SIZE })}{pageSubtitle}
               </p>
-              {sortControl}
+              <div className="flex items-center gap-3">
+                <CurrencyToggle />
+                {sortControl}
+              </div>
             </div>
           </header>
 

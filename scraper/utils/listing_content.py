@@ -60,7 +60,6 @@ def summarize_description(data: dict, raw_description: str | None = None) -> str
     parts = []
     status = (data.get("property_status") or "").strip()
     ptype = (data.get("property_type") or "property").strip()
-    area = (data.get("location_area") or data.get("location_district") or "Addis Ababa").strip()
     beds = data.get("bedrooms")
     baths = data.get("bathrooms")
     size = data.get("property_size_m2")
@@ -69,7 +68,7 @@ def summarize_description(data: dict, raw_description: str | None = None) -> str
 
     if status:
         parts.append(status)
-    parts.append(f"{ptype} in {area}.")
+    parts.append(f"{ptype}.")
     specs = []
     if beds is not None:
         specs.append(f"{beds} bedroom{'s' if int(beds) != 1 else ''}")

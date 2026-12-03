@@ -55,7 +55,7 @@ async function updateVerifiedListing(propertyId, sub, { ownerId = null, publishe
       bedrooms = ?, bathrooms = ?, property_type = ?, property_status = ?,
       latitude = ?, longitude = ?, location_city = ?, location_area = ?, location_district = ?,
       canonical_area = ?, description = ?, description_original = ?, description_summary = ?,
-      images = ?,
+      images = ?, features = ?,
       is_paid = ?, publisher_type = ?, owner_id = COALESCE(?, owner_id),
       verification_status = 'verified', listing_origin = 'verified', verified_at = NOW(),
       price_per_sqm_usd = ?, hmlo_score = ?, last_seen = NOW()
@@ -83,6 +83,7 @@ async function updateVerifiedListing(propertyId, sub, { ownerId = null, publishe
       descriptionOriginal,
       sub.description_summary || sub.ai_description || null,
       JSON.stringify(Array.isArray(images) ? images : selectPublicGallery(sub.images).images),
+      JSON.stringify(featureList(sub)),
       isPaid,
       clampString(publisherType, 20) || "broker",
       ownerId,
@@ -93,6 +94,16 @@ async function updateVerifiedListing(propertyId, sub, { ownerId = null, publishe
   );
   await insertPriceHistory(propertyId, priceEtb, priceUsd);
   return propertyId;
+}
+
+function featureList(sub) {
+  if (Array.isArray(sub?.features)) return sub.features;
+  try {
+    const parsed = JSON.parse(sub?.features || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 async function publishVerifiedListing(
@@ -160,7 +171,7 @@ async function publishVerifiedListing(
       typeLabel(sub.property_type),
       listingModeToStatus(sub.listing_mode),
       false,
-      "[]",
+      JSON.stringify(featureList(sub)),
       JSON.stringify(gallery),
       sub.latitude,
       sub.longitude,

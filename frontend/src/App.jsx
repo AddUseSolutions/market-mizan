@@ -11,6 +11,7 @@ import CompareTray from "./components/CompareTray";
 import WhatsAppFab from "./components/WhatsAppFab";
 import RouteSeo from "./components/RouteSeo";
 import { useAuth } from "./context/AuthContext";
+import { CurrencyProvider } from "./context/CurrencyContext";
 
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
@@ -86,6 +87,7 @@ function App() {
   const { isAuthenticated, user, logout } = useAuth();
 
   return (
+    <CurrencyProvider>
     <div className="flex min-h-screen flex-col">
       <ScrollToTop />
       <CanonicalPathRedirect />
@@ -170,6 +172,7 @@ function App() {
       <CompareTray />
       <WhatsAppFab />
     </div>
+    </CurrencyProvider>
   );
 }
 

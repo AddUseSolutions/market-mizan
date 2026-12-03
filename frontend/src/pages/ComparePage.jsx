@@ -5,6 +5,7 @@ import CompareBoard from "../components/CompareBoard";
 import { useCompare } from "../context/CompareContext";
 import { useLanguage } from "../context/LanguageContext";
 import { allModesCompatible, buildCompareRows, pickBestIndex, displayCompareTitle } from "../utils/compareProperty";
+import { CurrencyToggle, useDisplayCurrency } from "../context/CurrencyContext";
 import { Container, Section, Eyebrow } from "../components/ui";
 
 const MIN_COMPARE = 2;
@@ -29,6 +30,7 @@ export default function ComparePage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { t } = useLanguage();
+  const { currency } = useDisplayCurrency();
   const { items, clear, removeProperty } = useCompare();
   const [properties, setProperties] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,12 +50,11 @@ export default function ComparePage() {
     setLoading(true);
     setError(null);
 
-    Promise.allSettled(ids.map((id) => api.get(`/properties/${encodeURIComponent(id)}`)))
-      .then((results) => {
+    api
+      .get("/properties/batch", { params: { ids: ids.join(",") }, timeout: 20000 })
+      .then((r) => {
         if (cancelled) return;
-        const ok = results
-          .filter((r) => r.status === "fulfilled" && r.value?.data)
-          .map((r) => r.value.data);
+        const ok = Array.isArray(r.data?.properties) ? r.data.properties : [];
         setProperties(ok);
         if (ok.length < MIN_COMPARE) setError("fetch");
         else setError(null);
@@ -76,7 +77,7 @@ export default function ComparePage() {
 
   const compareHighlights = useMemo(() => {
     if (properties.length < 2) return [];
-    const rows = buildCompareRows(properties[0], t);
+    const rows = buildCompareRows(properties[0], t, currency);
     const keys = ["price", "livingArea", "bedrooms", "location"];
     return keys
       .map((key) => {
@@ -89,11 +90,11 @@ export default function ComparePage() {
           key,
           label: row.label,
           winnerTitle: displayCompareTitle(winner),
-          value: buildCompareRows(winner, t).find((r) => r.key === key)?.value
+          value: buildCompareRows(winner, t, currency).find((r) => r.key === key)?.value
         };
       })
       .filter(Boolean);
-  }, [properties, t]);
+  }, [properties, t, currency]);
 
   function handleRemove(propertyId) {
     removeProperty(propertyId);
@@ -172,7 +173,10 @@ export default function ComparePage() {
 
           {!loading && !error && properties.length >= MIN_COMPARE ? (
             <>
-              <CompareBoard properties={properties} t={t} onRemove={handleRemove} />
+              <div className="mb-3 flex justify-end px-4 sm:px-0">
+                <CurrencyToggle />
+              </div>
+              <CompareBoard properties={properties} t={t} currency={currency} onRemove={handleRemove} />
 
               <div className="mt-6 flex flex-wrap gap-3 px-4 sm:px-0">
                 <Link

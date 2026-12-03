@@ -26,14 +26,11 @@ export function hasActiveListingSearch(params) {
 
 /** Scroll listings into view after Search / filters (Benjam UX). */
 export function scrollListingsIntoView() {
-  const run = () => {
+  requestAnimationFrame(() => {
     const el = document.getElementById("listings");
     if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  // Wait a tick so URL/state paint and compact hero can shrink first.
-  requestAnimationFrame(() => {
-    requestAnimationFrame(run);
+    const top = el.getBoundingClientRect().top;
+    if (top < 80) return;
+    el.scrollIntoView({ behavior: "auto", block: "start" });
   });
-  setTimeout(run, 120);
 }

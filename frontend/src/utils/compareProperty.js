@@ -40,12 +40,17 @@ function formatHmlo(property, t) {
 }
 
 /** Rows for side-by-side compare table (same order for both columns). */
-export function buildCompareRows(property, t) {
+export function buildCompareRows(property, t, currency = "USD") {
   const priceLines = getPriceLines(property, { onRequestLabel: t("priceOnRequest") });
-  const pricePrimary =
-    priceLines.onRequest
-      ? t("priceOnRequest")
-      : [priceLines.etb, priceLines.usd].filter(Boolean).join(" · ");
+  const preferUsd = currency !== "ETB";
+  const pricePrimary = priceLines.onRequest
+    ? t("priceOnRequest")
+    : preferUsd
+      ? priceLines.usd || priceLines.etb || "—"
+      : priceLines.etb || priceLines.usd || "—";
+  const sqm = formatPricePerSqm(property);
+  const sqmParts = String(sqm || "").split("\n");
+  const sqmLine = preferUsd ? sqmParts[1] || sqmParts[0] : sqmParts[0];
 
   return [
     {
@@ -62,7 +67,7 @@ export function buildCompareRows(property, t) {
     {
       key: "pricePerSqm",
       label: t("detailPricePerSqm"),
-      value: formatPricePerSqm(property)?.replace("\n", " · ") || "—",
+      value: sqmLine || "—",
       highlight: hasPlausiblePrice(property) ? "pricePerSqm" : null
     },
     {

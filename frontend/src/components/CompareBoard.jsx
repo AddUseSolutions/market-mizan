@@ -318,13 +318,13 @@ function CompareDesktopBoard({
   );
 }
 
-export default function CompareBoard({ properties, onRemove, t }) {
+export default function CompareBoard({ properties, onRemove, t, currency = "USD" }) {
   const [hideIdentical, setHideIdentical] = useState(false);
   const count = properties?.length ?? 0;
 
   const rowsByProperty = useMemo(
-    () => properties.map((property) => buildCompareRows(property, t)),
-    [properties, t]
+    () => properties.map((property) => buildCompareRows(property, t, currency)),
+    [properties, t, currency]
   );
 
   const baseRows = rowsByProperty[0] ?? [];

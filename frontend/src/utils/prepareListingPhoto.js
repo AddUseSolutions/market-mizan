@@ -26,15 +26,19 @@ async function decode(file) {
  * maxBytes are re-encoded as high-quality JPEG at full resolution (capped at maxDim).
  * Returns null when the image cannot be decoded or shrunk below maxBytes.
  */
-export async function prepareListingPhoto(file, { maxBytes, maxDim = 6000 } = {}) {
+export async function prepareListingPhoto(file, { maxBytes, maxDim = 1600 } = {}) {
   if (!file) return null;
-  if (ACCEPTED_TYPE.test(file.type) && file.size <= maxBytes) return file;
+  const accepted = ACCEPTED_TYPE.test(file.type) && file.size <= maxBytes;
 
   try {
     const source = await decode(file);
     const width = source.width || source.naturalWidth;
     const height = source.height || source.naturalHeight;
-    if (!width || !height) return null;
+    if (!width || !height) return accepted ? file : null;
+    if (accepted && Math.max(width, height) <= maxDim) {
+      source.close?.();
+      return file;
+    }
 
     // iOS Safari silently renders blank canvases above ~16.7 MP.
     const scale = Math.min(1, maxDim / Math.max(width, height), Math.sqrt(MAX_CANVAS_PIXELS / (width * height)));
@@ -44,7 +48,7 @@ export async function prepareListingPhoto(file, { maxBytes, maxDim = 6000 } = {}
     canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
     source.close?.();
 
-    for (const quality of [0.95, 0.9, 0.85]) {
+    for (const quality of [0.82, 0.72, 0.62]) {
       const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
       if (blob && blob.size <= maxBytes) {
         const name = (file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg";
@@ -53,6 +57,6 @@ export async function prepareListingPhoto(file, { maxBytes, maxDim = 6000 } = {}
     }
     return null;
   } catch {
-    return null;
+    return accepted ? file : null;
   }
 }
