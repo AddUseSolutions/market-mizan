@@ -762,19 +762,20 @@ function tickerFromReport(report, { propertyClass = "apartment", listingMode = "
         ? "USD/m² land"
         : "USD/m² living";
 
-  // Prefer monthly top-5 (already volume-sorted); fall back to live indexes.
-  const monthlyTop = report.monthly?.datasets?.[`${cls}|${mode}`]?.districts;
-  const items = (monthlyTop?.length
-    ? monthlyTop
-    : report.indexes
-        .filter((i) => i.property_class === cls && i.listing_mode === mode && i.listing_count > 0)
-        .sort((a, b) => b.listing_count - a.listing_count || a.district.localeCompare(b.district))
-        .slice(0, TOP_DISTRICTS)
-  ).map((i) => {
+  // Rank every district that has a real average. The monthly top-5 is by raw
+  // listing count, so a busy district with no usable m² can crowd out the
+  // ones that actually have a price — the house-rent row then shows only Yeka.
+  const fromIndexes = (report.indexes || []).filter(
+    (i) => i.property_class === cls && i.listing_mode === mode && i.listing_count > 0
+  );
+  const monthlyTop = report.monthly?.datasets?.[`${cls}|${mode}`]?.districts || [];
+  const pool = fromIndexes.length ? fromIndexes : monthlyTop;
+  const items = pool.map((i) => {
     let avg = i.avg_pps_usd != null ? Math.round(Number(i.avg_pps_usd) * 100) / 100 : null;
     const prev = i.prev_avg_pps_usd != null ? Number(i.prev_avg_pps_usd) : null;
     const floor = mode === "rent" ? (cls === "house" ? 8 : 3) : MIN_PPS_USD;
     if (avg != null && avg < floor) avg = null;
+    if (i.with_pps != null && Number(i.with_pps) < MIN_PPS_SAMPLES) avg = null;
     let mom = i.mom_pps_pct;
     // Do not publish a day/week/month level that moved more than 100% — keep the last figure.
     if (avg != null && prev != null && prev > 0 && (avg / prev > 2 || avg / prev < 0.5)) {
@@ -785,6 +786,7 @@ function tickerFromReport(report, { propertyClass = "apartment", listingMode = "
       district: i.district,
       avgPpsUsd: avg,
       listingCount: i.listing_count,
+      withPps: i.with_pps != null ? Number(i.with_pps) : null,
       momPpsPct: mom,
       momCountPct: i.mom_count_pct
     };
@@ -796,6 +798,11 @@ function tickerFromReport(report, { propertyClass = "apartment", listingMode = "
     ? items.filter((i) => i.avgPpsUsd == null || (i.avgPpsUsd >= mid * 0.5 && i.avgPpsUsd <= mid * 2))
     : items;
 
+  const ranked = published
+    .filter((i) => i.avgPpsUsd != null)
+    .sort((a, b) => (b.withPps || 0) - (a.withPps || 0) || b.listingCount - a.listingCount || a.district.localeCompare(b.district))
+    .slice(0, TOP_DISTRICTS);
+
   return {
     generatedAt: report.generatedAt,
     propertyClass: cls,
@@ -804,7 +811,7 @@ function tickerFromReport(report, { propertyClass = "apartment", listingMode = "
     compareDate: report.compareDate,
     compareLabel: report.compareLabel || null,
     currentMonth: report.currentMonth || null,
-    items: published.filter((i) => i.avgPpsUsd != null),
+    items: ranked,
     datasets: PRIMARY_DATASETS.map((d) => ({
       propertyClass: d.propertyClass,
       listingMode: d.listingMode,

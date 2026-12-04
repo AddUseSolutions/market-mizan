@@ -9,7 +9,7 @@ const {
 } = require("../utils/marketIndex");
 
 const REPORT_TTL_MS = 10 * 60 * 1000;
-const PUBLIC_TICKER_CACHE_KEY = "public-market-ticker-v4";
+const PUBLIC_TICKER_CACHE_KEY = "public-market-ticker-v5";
 
 async function getMarketIndices(req, res, next) {
   try {

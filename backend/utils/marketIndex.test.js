@@ -51,6 +51,33 @@ test("tickerFromReport filters to one class/mode and ranks top districts by list
   assert.equal(ticker.items.length, 2);
   assert.equal(ticker.items[0].district, "Bole");
   assert.equal(ticker.items[0].listingCount, 40);
+});
+
+test("tickerFromReport keeps priced house-rent districts that are not the busiest", () => {
+  const report = {
+    indexes: [
+      { district: "Bole", property_class: "house", listing_mode: "rent", listing_count: 200, with_pps: 0, avg_pps_usd: null },
+      { district: "Kirkos", property_class: "house", listing_mode: "rent", listing_count: 140, with_pps: 1, avg_pps_usd: 30 },
+      { district: "Yeka", property_class: "house", listing_mode: "rent", listing_count: 82, with_pps: 40, avg_pps_usd: 24.59 },
+      { district: "Lideta", property_class: "house", listing_mode: "rent", listing_count: 18, with_pps: 4, avg_pps_usd: 9.1 },
+      { district: "Nifas Silk-Lafto", property_class: "house", listing_mode: "rent", listing_count: 22, with_pps: 3, avg_pps_usd: 16 }
+    ],
+    monthly: {
+      datasets: {
+        "house|rent": {
+          districts: [
+            { district: "Bole", listing_count: 200, avg_pps_usd: null },
+            { district: "Yeka", listing_count: 82, avg_pps_usd: 24.59 }
+          ]
+        }
+      }
+    }
+  };
+  const ticker = tickerFromReport(report, { propertyClass: "house", listingMode: "rent" });
+  assert.deepEqual(
+    ticker.items.map((i) => i.district),
+    ["Yeka", "Lideta", "Nifas Silk-Lafto"]
+  );
   assert.equal(ticker.datasets.length, PRIMARY_CLASSES.length * 2);
   assert.equal(ticker.datasets[0].listingMode, "rent");
   assert.equal(ticker.datasets[1].propertyClass, "house");

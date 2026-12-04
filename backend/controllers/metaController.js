@@ -198,7 +198,7 @@ async function getPriceHistogramHandler(req, res, next) {
 async function getListingShells(req, res, next) {
   try {
     const [rows] = await query(
-      `SELECT property_id,
+      `SELECT id, property_id,
               title,
               LEFT(REGEXP_REPLACE(COALESCE(description_original, description, ''), '\\s+', ' ', 'g'), 180) AS blurb
        FROM properties
@@ -208,6 +208,7 @@ async function getListingShells(req, res, next) {
     );
     res.json({
       listings: (rows || []).map((row) => ({
+        id: row.id,
         property_id: row.property_id,
         title: row.title,
         blurb: row.blurb
@@ -217,7 +218,7 @@ async function getListingShells(req, res, next) {
     // MySQL has no REGEXP_REPLACE with the same signature — fall back.
     try {
       const [rows] = await query(
-        `SELECT property_id, title,
+        `SELECT id, property_id, title,
                 LEFT(COALESCE(description_original, description, ''), 180) AS blurb
          FROM properties
          WHERE ${publicCatalogWhereSql(dialect)}
@@ -226,6 +227,7 @@ async function getListingShells(req, res, next) {
       );
       res.json({
         listings: (rows || []).map((row) => ({
+          id: row.id,
           property_id: row.property_id,
           title: row.title,
           blurb: row.blurb

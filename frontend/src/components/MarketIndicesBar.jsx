@@ -57,7 +57,7 @@ function TickerPill({ item, mode, typeGroup, currency, fx }) {
 }
 
 function beltItems(items) {
-  if (!items.length) return [];
+  if (items.length < 4) return items;
   const out = [];
   while (out.length < 12) out.push(...items);
   return out;
@@ -65,6 +65,22 @@ function beltItems(items) {
 
 function TickerLane({ items, mode, typeGroup, direction, currency, fx }) {
   if (!items.length) return <div className="min-w-0 flex-1" />;
+  if (items.length < 4) {
+    return (
+      <div className="flex min-w-0 flex-1 flex-wrap gap-2 py-1">
+        {items.map((item) => (
+          <TickerPill
+            key={`${mode}-${typeGroup}-${currency}-${item.district}`}
+            item={item}
+            mode={mode}
+            typeGroup={typeGroup}
+            currency={currency}
+            fx={fx}
+          />
+        ))}
+      </div>
+    );
+  }
   const belt = beltItems(items);
   const loop = [...belt, ...belt];
   const durationSec = Math.max(belt.length * 2.8, 28);
@@ -133,7 +149,7 @@ export default function MarketIndicesBar() {
 
   useEffect(() => {
     let cancelled = false;
-    const cacheKey = "mm-market-ticker-v4";
+    const cacheKey = "mm-market-ticker-v5";
     try {
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {

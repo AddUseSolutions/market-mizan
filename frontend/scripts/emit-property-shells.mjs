@@ -25,10 +25,10 @@ function escapeHtml(s) {
     .replace(/"/g, "&quot;");
 }
 
-function shellHtml(template, { id, title, blurb }) {
+function shellHtml(template, { id, title, blurb, canonicalId }) {
   const pageTitle = `${title || "Home"} — Market Mizan`;
   const description = (blurb || `${title || "Listing"} on Market Mizan, Addis Ababa.`).replace(/\s+/g, " ").trim().slice(0, 160);
-  const url = `${siteUrl}/property/${encodeURIComponent(id)}`;
+  const url = `${siteUrl}/property/${encodeURIComponent(canonicalId || id)}`;
   let html = template;
   html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(pageTitle)}</title>`);
   html = html.replace(
@@ -89,17 +89,25 @@ async function main() {
     return;
   }
   let written = 0;
-  for (const row of listings) {
-    const id = String(row.property_id || "").trim();
-    if (!id || id.includes("..") || id.includes("/") || id.includes("\\")) continue;
+  function writeShell(id, fields) {
+    if (!id || id.includes("..") || id.includes("/") || id.includes("\\")) return;
     const dir = path.join(root, "dist", "property", id);
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(
-      path.join(dir, "index.html"),
-      shellHtml(template, { id, title: row.title, blurb: row.blurb }),
-      "utf8"
-    );
+    fs.writeFileSync(path.join(dir, "index.html"), shellHtml(template, fields), "utf8");
     written += 1;
+  }
+  for (const row of listings) {
+    const id = String(row.property_id || "").trim();
+    writeShell(id, { id, title: row.title, blurb: row.blurb });
+    const numericId = Number(row.id);
+    if (Number.isInteger(numericId) && numericId > 0) {
+      writeShell(`MM${numericId}`, {
+        id: `MM${numericId}`,
+        title: row.title,
+        blurb: row.blurb,
+        canonicalId: id
+      });
+    }
   }
   console.log(`[property-shells] wrote ${written} listing pages`);
 }
