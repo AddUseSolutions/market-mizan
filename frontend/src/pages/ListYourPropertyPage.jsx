@@ -810,12 +810,12 @@ export default function ListYourPropertyPage() {
               <Button type="button" variant="secondary" disabled={step <= 1 || submitting} onClick={() => setStep((s) => Math.max(1, s - 1))}>
                 Back
               </Button>
-              {step < STEPS.length ? (
+              {step < steps.length ? (
                 <ListingContinueButton
                   disabled={!validateCurrentStep() || submitting}
                   onClick={() => {
                     if (step === 3) loadTitleSuggestions();
-                    setStep((s) => Math.min(STEPS.length, s + 1));
+                    setStep((s) => Math.min(steps.length, s + 1));
                   }}
                 >
                   Continue
