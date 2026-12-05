@@ -21,6 +21,7 @@ import { useAuth } from "../context/AuthContext";
 import {
   formatLivingArea,
   hasPlausiblePrice,
+  isRentalListing,
   isVerifiedListing
 } from "../utils/pricing";
 import { isFurnished } from "../utils/furnished";
@@ -163,9 +164,13 @@ function PropertyDetailPage() {
           trackedViewRef.current = p.property_id;
           track("listing_view", { propertyId: p.property_id, label: p.canonical_area || p.location_area || null });
         }
-        const sim = { limit: 4 };
+        const sim = { limit: 8 };
         if (p.canonical_area || p.location_area) sim.area = String(p.canonical_area || p.location_area).trim();
-        return api.get("/properties", { params: sim });
+        sim.listing_mode = isRentalListing(p) ? "for_rent" : "for_sale";
+        const kind = `${p.property_type || ""} ${p.title || ""}`.toLowerCase();
+        if (/apartment|condo|flat|studio/.test(kind)) sim.property_type_group = "residential_apartment";
+        else if (/villa|townhouse|duplex|\bhouse\b/.test(kind)) sim.property_type_group = "residential_villa";
+        return api.get("/properties", { params: sim }).catch(() => null);
       })
       .then((r) => {
         if (cancelled || !r) return;
@@ -473,7 +478,7 @@ function PropertyDetailPage() {
           <h2 className="mt-8 text-xl font-semibold text-heading">{t("detailLocation")}</h2>
           {mentionedAreas.length > 0 ? (
             <p className="mt-2 text-sm text-muted">
-              {t("detailLocationMentioned")}: {mentionedAreas.join(", ")}
+              {t("detailLocationMentioned")} {mentionedAreas.join(", ")}
             </p>
           ) : null}
           <div className="mt-3 overflow-hidden rounded-xl border border-line">

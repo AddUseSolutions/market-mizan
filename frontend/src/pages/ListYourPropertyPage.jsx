@@ -9,6 +9,7 @@ import { CANONICAL_SUBCITIES } from "../utils/areaOptions";
 import { ADDIS_DEFAULT_CENTER, getSubcityCenter, isInAddisBounds } from "../utils/mapLocation";
 import { readExifGps } from "../utils/exifGps";
 import { prepareListingPhoto } from "../utils/prepareListingPhoto";
+import { useLanguage } from "../context/LanguageContext";
 
 const fieldLabel = "flex flex-col gap-1.5 text-sm";
 const labelText = "font-semibold text-primary";
@@ -105,12 +106,6 @@ const PROPERTY_TYPES = {
   land: [{ value: "land", label: "Land" }]
 };
 
-const STEPS = [
-  { id: 1, label: "Property type" },
-  { id: 2, label: "Property facts" },
-  { id: 3, label: "Location & contact" },
-  { id: 4, label: "Professional recommendation" }
-];
 
 function RequiredLabel({ children }) {
   return (
@@ -121,6 +116,16 @@ function RequiredLabel({ children }) {
 }
 
 export default function ListYourPropertyPage() {
+  const { t } = useLanguage();
+  const steps = useMemo(
+    () => [
+      { id: 1, label: t("listStepType") },
+      { id: 2, label: t("listStepFacts") },
+      { id: 3, label: t("listStepContact") },
+      { id: 4, label: t("listStepRecommend") }
+    ],
+    [t]
+  );
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [loadingTitles, setLoadingTitles] = useState(false);
@@ -454,13 +459,13 @@ export default function ListYourPropertyPage() {
     <main className="bg-gradient-to-b from-brand-muted/40 to-transparent">
       <section className="py-10 sm:py-14">
         <Container>
-          <Eyebrow>Landlords & agents</Eyebrow>
+          <Eyebrow>{t("listEyebrow")}</Eyebrow>
           <h1 className="relative mt-2 max-w-2xl text-3xl font-bold text-heading sm:text-4xl">
-            List your property
+            {t("listTitle")}
             <span className="absolute -bottom-3 left-0 h-1 w-16 rounded-full bg-primary" aria-hidden />
           </h1>
           <p className="mt-8 max-w-2xl text-muted">
-            Four clear steps — hard facts first, then a professional title recommendation.
+            {t("listLead")}
           </p>
         </Container>
       </section>
@@ -468,13 +473,13 @@ export default function ListYourPropertyPage() {
       <Section className="pt-0">
         <Container className="max-w-4xl">
           <article className="overflow-hidden rounded-xl border border-line bg-surface p-6 shadow-card sm:p-8">
-            <ListingStepIndicator steps={STEPS} currentStep={step} />
+            <ListingStepIndicator steps={steps} currentStep={step} />
 
             <form className="flex flex-col gap-6" onSubmit={submitForm}>
             {step === 1 ? (
               <div className={gridTwo}>
                 <label className={fieldLabel}>
-                  <span className={labelText}><RequiredLabel>Category</RequiredLabel></span>
+                  <span className={labelText}><RequiredLabel>{t("listCategory")}</RequiredLabel></span>
                   <Select
                     value={form.propertyCategory}
                     onChange={(e) => {
@@ -487,14 +492,14 @@ export default function ListYourPropertyPage() {
                     }}
                     required
                   >
-                    <option value="residential">Residential</option>
-                    <option value="commercial">Commercial</option>
-                    <option value="industrial">Industrial</option>
-                    <option value="land">Land</option>
+                    <option value="residential">{t("listCategoryResidential")}</option>
+                    <option value="commercial">{t("listCategoryCommercial")}</option>
+                    <option value="industrial">{t("listCategoryIndustrial")}</option>
+                    <option value="land">{t("listCategoryLand")}</option>
                   </Select>
                 </label>
                 <label className={fieldLabel}>
-                  <span className={labelText}><RequiredLabel>Property type</RequiredLabel></span>
+                  <span className={labelText}><RequiredLabel>{t("listPropertyType")}</RequiredLabel></span>
                   <Select
                     value={form.propertyType}
                     onChange={(e) => setField("propertyType", e.target.value)}
@@ -506,10 +511,10 @@ export default function ListYourPropertyPage() {
                   </Select>
                 </label>
                 <label className={fieldLabel}>
-                  <span className={labelText}><RequiredLabel>Listing mode</RequiredLabel></span>
+                  <span className={labelText}><RequiredLabel>{t("listListingMode")}</RequiredLabel></span>
                   <Select value={form.listingMode} onChange={(e) => setField("listingMode", e.target.value)}>
-                    <option value="for_rent">For rent</option>
-                    <option value="for_sale">For sale</option>
+                    <option value="for_rent">{t("listForRent")}</option>
+                    <option value="for_sale">{t("listForSale")}</option>
                   </Select>
                 </label>
               </div>
@@ -518,7 +523,7 @@ export default function ListYourPropertyPage() {
             {step === 2 ? (
               <div className={gridTwo}>
                 <label className={fieldLabel}>
-                  <span className={labelText}><RequiredLabel>{form.listingMode === "for_sale" ? "Sale price (ETB)" : "Monthly rent (ETB)"}</RequiredLabel></span>
+                  <span className={labelText}><RequiredLabel>{form.listingMode === "for_sale" ? t("listSalePrice") : t("listMonthlyRent")}</RequiredLabel></span>
                   <Input
                     type="number"
                     min={form.listingMode === "for_sale" ? "500000" : "8000"}
@@ -528,27 +533,25 @@ export default function ListYourPropertyPage() {
                     required
                   />
                   <span className="text-xs text-muted">
-                    {form.listingMode === "for_sale"
-                      ? "Minimum ETB 500,000 (sale)."
-                      : "Minimum ETB 8,000 per month (rent). Double-check typos like 2,500 vs 25,000."}
+                    {form.listingMode === "for_sale" ? t("listSaleHint") : t("listRentHint")}
                   </span>
                 </label>
                 <label className={fieldLabel}>
-                  <span className={labelText}>{form.listingMode === "for_sale" ? <RequiredLabel>Unit size (m²)</RequiredLabel> : "Unit size (m², optional for rent)"}</span>
+                  <span className={labelText}>{form.listingMode === "for_sale" ? <RequiredLabel>{t("listUnitSizeSale")}</RequiredLabel> : t("listUnitSizeRent")}</span>
                   <Input type="number" min="1" value={form.sizeM2} onChange={(e) => setField("sizeM2", e.target.value)} required={form.listingMode === "for_sale"} />
                 </label>
                 <label className={fieldLabel}>
-                  <span className={labelText}>Land size (m²)</span>
+                  <span className={labelText}>{t("listLandSize")}</span>
                   <Input type="number" min="0" value={form.landAreaM2} onChange={(e) => setField("landAreaM2", e.target.value)} />
                 </label>
                 <label className={fieldLabel}>
-                  <span className={labelText}><RequiredLabel>Sub-city / area</RequiredLabel></span>
+                  <span className={labelText}><RequiredLabel>{t("listSubcity")}</RequiredLabel></span>
                   <Select
                     value={form.locationArea}
                     onChange={(e) => setField("locationArea", e.target.value)}
                     required
                   >
-                    <option value="">Select sub-city…</option>
+                    <option value="">{t("listSelectSubcity")}</option>
                     {areaChoices.map((a) => (
                       <option key={a} value={a}>{a}</option>
                     ))}
@@ -557,39 +560,39 @@ export default function ListYourPropertyPage() {
                 {form.propertyCategory !== "land" ? (
                   <>
                     <label className={fieldLabel}>
-                      <span className={labelText}><RequiredLabel>Bedrooms</RequiredLabel></span>
+                      <span className={labelText}><RequiredLabel>{t("bedrooms")}</RequiredLabel></span>
                       <Input type="number" min="0" value={form.bedrooms} onChange={(e) => setField("bedrooms", e.target.value)} required />
                     </label>
                     <label className={fieldLabel}>
-                      <span className={labelText}><RequiredLabel>Bathrooms</RequiredLabel></span>
+                      <span className={labelText}><RequiredLabel>{t("baths")}</RequiredLabel></span>
                       <Input type="number" min="0" value={form.bathrooms} onChange={(e) => setField("bathrooms", e.target.value)} required />
                     </label>
                     <label className={fieldLabel}>
-                      <span className={labelText}>Kitchens</span>
+                      <span className={labelText}>{t("listKitchens")}</span>
                       <Input type="number" min="0" value={form.kitchens} onChange={(e) => setField("kitchens", e.target.value)} />
                     </label>
                     <label className={fieldLabel}>
-                      <span className={labelText}>Living rooms</span>
+                      <span className={labelText}>{t("listLivingRooms")}</span>
                       <Input type="number" min="0" value={form.livingRooms} onChange={(e) => setField("livingRooms", e.target.value)} />
                     </label>
                   </>
                 ) : null}
                 <fieldset className="col-span-full rounded-lg border border-line p-4">
-                  <legend className="px-1 text-sm font-semibold text-primary">Maid quarter (optional)</legend>
+                  <legend className="px-1 text-sm font-semibold text-primary">{t("listMaidQuarter")}</legend>
                   <div className={gridTwo}>
                     <label className={fieldLabel}>
-                      <span className={labelText}>Bedrooms</span>
+                      <span className={labelText}>{t("bedrooms")}</span>
                       <Input type="number" min="0" value={form.maidBedrooms} onChange={(e) => setField("maidBedrooms", e.target.value)} />
                     </label>
                     <label className={fieldLabel}>
-                      <span className={labelText}>Bathrooms</span>
+                      <span className={labelText}>{t("baths")}</span>
                       <Input type="number" min="0" value={form.maidBathrooms} onChange={(e) => setField("maidBathrooms", e.target.value)} />
                     </label>
                   </div>
                 </fieldset>
                 <div className={`${fieldLabel} col-span-full`}>
                   <span className={labelText}>
-                    <RequiredLabel>Photos ({images.length}/{MAX_PHOTOS})</RequiredLabel>
+                    <RequiredLabel>{t("listPhotos", { n: images.length, max: MAX_PHOTOS })}</RequiredLabel>
                   </span>
                   <div className="flex flex-wrap gap-2">
                     <label
@@ -597,7 +600,7 @@ export default function ListYourPropertyPage() {
                         images.length >= MAX_PHOTOS || processingPhotos ? "pointer-events-none opacity-50" : "cursor-pointer"
                       }`}
                     >
-                      <span aria-hidden>📷</span> Take photo
+                      <span aria-hidden>📷</span> {t("listTakePhoto")}
                       <input
                         type="file"
                         accept="image/*"
@@ -612,7 +615,7 @@ export default function ListYourPropertyPage() {
                         images.length >= MAX_PHOTOS || processingPhotos ? "pointer-events-none opacity-50" : "cursor-pointer"
                       }`}
                     >
-                      <span aria-hidden>🖼️</span> Upload photos
+                      <span aria-hidden>🖼️</span> {t("listUploadPhotos")}
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
@@ -624,8 +627,7 @@ export default function ListYourPropertyPage() {
                     </label>
                   </div>
                   <span className="text-xs text-muted">
-                    Best: take the photos on site — we pin the exact location automatically. Or upload up to {MAX_PHOTOS} photos
-                    in full quality (up to 20 MB each). After review, up to 6 photos are shown on the listing.
+                    {t("listPhotoHint", { max: MAX_PHOTOS })}
                   </span>
                   {processingPhotos ? <span className="text-xs text-muted">Preparing photos…</span> : null}
                   {pinNotice ? (

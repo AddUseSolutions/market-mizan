@@ -13,7 +13,7 @@ const LIST_CAP = 40;
 
 function bedroomLabel(value) {
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0 || n > 30) return "";
+  if (!Number.isFinite(n) || n <= 0 || n > 30) return "";
   return n === 1 ? "1 bedroom" : `${n} bedrooms`;
 }
 

@@ -22,7 +22,7 @@ import { CurrencyToggle } from "../context/CurrencyContext";
 const PAGE_SIZE = 12;
 
 const QUICK_FILTERS = [
-  { labelKey: "quickFilter1", params: { area: "Bole", property_type_group: "residential_apartment" } },
+  { labelKey: "quickFilter1", params: { area: "Bole", property_type_group: "residential_apartment", listing_mode: "for_rent" } },
   { labelKey: "quickFilter2", params: { bedrooms: "2", listing_mode: "for_rent" } },
   { labelKey: "quickFilter3", params: { property_type_group: "residential_villa", listing_mode: "for_sale" } },
 ];

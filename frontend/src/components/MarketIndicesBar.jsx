@@ -264,12 +264,12 @@ export default function MarketIndicesBar() {
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-                Live
+                {t("marketTickerLive")}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <p className="text-xs text-white/55">
-                Average asking price per m² · {currencyWord} · {monthLabel}
+                {t("marketTickerSubtitle", { currency: currencyWord, month: monthLabel })}
               </p>
               <SegmentedControl
                 options={[

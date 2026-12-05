@@ -36,4 +36,9 @@ test("cleanTitle strips agent codes, glued city names and slug counters", () => 
   assert.equal(cleanTitle("2 Bedroom Condominium For Sale In Ayataddis Ababa Hbr"), "2 Bedroom Condominium For Sale In Ayat");
   assert.equal(cleanTitle("Bole Olympia Three Bedrooms Apartment For Rent 2"), "Bole Olympia Three Bedrooms Apartment For Rent");
   assert.equal(cleanTitle("Condominium 20 80"), "Condominium 20 80");
+assert.equal(cleanTitle("House For Rent House For Rent Gotera"), "House For Rent Gotera");
+assert.equal(
+  cleanTitle("Building For Rent Hotel Building For Rent Lancha"),
+  "Building For Rent Hotel Lancha"
+);
 });

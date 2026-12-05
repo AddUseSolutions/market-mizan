@@ -20,10 +20,43 @@ function canUserEditListing(user, row) {
   return false;
 }
 
+const MENTIONED_AMENITIES = [
+  ["Gym", /\bgym\b/i],
+  ["Spa", /\bspa\b/i],
+  ["Swimming pool", /\bswimming pool\b|\bpool\b/i],
+  ["Generator", /\bgenerator\b/i],
+  ["Backup water", /\bbackup water\b/i],
+  ["24h security", /\b24\s*\/?\s*7\b|\b24h security\b/i]
+];
+
+function cleanListingDescription(text) {
+  if (!text) return text;
+  let s = String(text);
+  s = s.replace(/\s*web\s*ref\.?\s*[A-Za-z]{0,4}\d+\s*/gi, " ");
+  s = s.replace(/\s{2,}/g, " ");
+  s = s.replace(/\s+([.,])/g, "$1");
+  return s.trim();
+}
+
+function withMentionedAmenities(features, description) {
+  const list = Array.isArray(features) ? [...features] : [];
+  const blob = String(description || "");
+  if (!blob) return list;
+  const have = new Set(list.map((item) => String(item).toLowerCase()));
+  for (const [label, pattern] of MENTIONED_AMENITIES) {
+    if (have.has(label.toLowerCase())) continue;
+    if (label === "Swimming pool" && (have.has("pool") || have.has("swimming pool"))) continue;
+    if (!pattern.test(blob)) continue;
+    list.push(label);
+    have.add(label.toLowerCase());
+  }
+  return list;
+}
+
 function resolveDescriptionOriginal(row) {
   const original = row?.description_original ?? row?.description ?? null;
   if (original == null) return null;
-  const text = String(original).trim();
+  const text = cleanListingDescription(String(original).trim());
   return text || null;
 }
 
@@ -83,11 +116,7 @@ function sanitizePropertyForClient(row, user) {
   out.property_size_m2 = facts.property_size_m2;
   out.land_area_m2 = facts.land_area_m2;
   out.furnished = facts.furnished;
-  if (Array.isArray(facts.features) && facts.features.length) {
-    out.features = facts.features;
-  } else if (facts.quality?.reasons?.includes("features_cleaned")) {
-    out.features = facts.features;
-  }
+  out.features = withMentionedAmenities(Array.isArray(facts.features) ? facts.features : [], original);
   if (!facts.quality.pps_eligible && out.price_per_sqm_usd != null) {
     // Prefer no $/m² over a misleading plot-as-living figure.
     out.price_per_sqm_usd = null;

@@ -88,6 +88,31 @@ function todayIsoDate() {
   return new Date().toISOString().slice(0, 10);
 }
 
+const historicalRateCache = new Map();
+
+/** NBE USD/ETB on or just before an ISO date. Cached. Falls back to the live rate. */
+async function getEtbPerUsdForDate(isoDate) {
+  const key = String(isoDate || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return getEtbPerUsd();
+  if (historicalRateCache.has(key)) return historicalRateCache.get(key);
+  try {
+    const response = await fetch(`${NBE_RATES_URL}&date=${key}`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12000)
+    });
+    if (!response.ok) throw new Error(`NBE FX HTTP ${response.status}`);
+    const parsed = parseNbeUsdEtb(await response.json());
+    if (!parsed) throw new Error("NBE FX response had no USD/ETB rate");
+    const rate = Math.round(parsed.rate * 10000) / 10000;
+    historicalRateCache.set(key, rate);
+    return rate;
+  } catch {
+    const fallback = getEtbPerUsd();
+    historicalRateCache.set(key, fallback);
+    return fallback;
+  }
+}
+
 function etbToUsd(etb, etbPerUsd = getEtbPerUsd()) {
   const n = Number(etb);
   if (!Number.isFinite(n) || n <= 0) return null;
@@ -112,15 +137,18 @@ function getDefaultZarUsdRate() {
 
 /**
  * ZAR amount was stored as ETB and USD = ETB/130 (e.g. ETB 16,000 | $123 for R16,000 pm).
+ * A real birr price is much larger (ETB 649,000 for a $3,900 rent). Do not re-convert those,
+ * or the card and the listing page show two different prices.
  */
 function isCorruptJustPropertyPricing(record) {
   if (!isJustPropertySource(record)) return false;
   const etb = Number(record.price_etb);
   const usd = Number(record.price_usd);
   if (!Number.isFinite(etb) || etb <= 0 || !Number.isFinite(usd) || usd <= 0) return false;
+  if (etb >= 100000) return false;
   const etbPerUsd = Number(record.fx_rate_etb_usd) || getEtbPerUsd();
   const ratio = etb / usd;
-  return Math.abs(ratio - etbPerUsd) < 5;
+  return Math.abs(ratio - etbPerUsd) < 5 || Math.abs(ratio - 130) < 5;
 }
 
 function isStaleJustPropertyZarUsdRate(rate) {
@@ -324,19 +352,26 @@ function resolveDisplayUsd(base, etb, etbPerUsd) {
   return Number.isFinite(storedUsd) && storedUsd > 0 ? storedUsd : null;
 }
 
+function displayFx(base, etbPerUsd) {
+  const locked = Number(base.fx_rate_etb_usd);
+  if (isJustPropertySource(base) && Number.isFinite(locked) && locked > 0) {
+    return { rate: locked, date: base.fx_rate_date || todayIsoDate() };
+  }
+  return { rate: etbPerUsd, date: todayIsoDate() };
+}
+
 function applyUsdPricing(record, etbPerUsd = getEtbPerUsd()) {
   const base = repairJustPropertyPricing(record);
   const etb = base.price_etb != null ? Number(base.price_etb) : Number(base.price);
-  const fxDate = todayIsoDate();
-  const fxRate = etbPerUsd;
-  const usd = resolveDisplayUsd(base, etb, fxRate);
+  const usd = resolveDisplayUsd(base, etb, etbPerUsd);
+  const fx = displayFx(base, etbPerUsd);
 
   return {
     ...base,
     price_etb: Number.isFinite(etb) ? etb : null,
     price_usd: Number.isFinite(usd) ? usd : null,
-    fx_rate_etb_usd: fxRate,
-    fx_rate_date: fxDate,
+    fx_rate_etb_usd: fx.rate,
+    fx_rate_date: fx.date,
     currency: "ETB"
   };
 }
@@ -344,22 +379,22 @@ function applyUsdPricing(record, etbPerUsd = getEtbPerUsd()) {
 async function applyUsdPricingAsync(record, etbPerUsd = getEtbPerUsd()) {
   const base = await repairJustPropertyPricingAsync(record);
   const etb = base.price_etb != null ? Number(base.price_etb) : Number(base.price);
-  const fxDate = todayIsoDate();
-  const fxRate = etbPerUsd;
-  const usd = resolveDisplayUsd(base, etb, fxRate);
+  const usd = resolveDisplayUsd(base, etb, etbPerUsd);
+  const fx = displayFx(base, etbPerUsd);
 
   return {
     ...base,
     price_etb: Number.isFinite(etb) ? etb : null,
     price_usd: Number.isFinite(usd) ? usd : null,
-    fx_rate_etb_usd: fxRate,
-    fx_rate_date: fxDate,
+    fx_rate_etb_usd: fx.rate,
+    fx_rate_date: fx.date,
     currency: "ETB"
   };
 }
 
 module.exports = {
   getEtbPerUsd,
+  getEtbPerUsdForDate,
   getFxStatus,
   refreshEtbPerUsdFromNbe,
   startFxRateRefresh,
