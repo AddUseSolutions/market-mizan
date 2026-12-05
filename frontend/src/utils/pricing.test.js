@@ -42,10 +42,24 @@ const jp3087205 = {
   land_area_m2: 1300
 };
 assert.equal(livingAreaM2(jp3087205), null);
-assert.equal(areaM2ForPricing(jp3087205), null);
+assert.equal(areaM2ForPricing(jp3087205), 1300);
 assert.equal(pricePerSqm(jp3087205), null);
 assert.equal(formatPricePerSqm(jp3087205), null);
 assert.equal(formatLivingArea(jp3087205), null);
+
+// Plot-only house rent uses the published plot, and shows a rent above the $8 floor.
+const plotOnly = {
+  property_type: "House",
+  title: "4 Bedroom House To Let",
+  property_status: "For Rent",
+  price_usd: 10011,
+  price_etb: 1648000,
+  property_size_m2: null,
+  land_area_m2: 560
+};
+assert.equal(formatLivingArea(plotOnly), null);
+assert.equal(areaM2ForPricing(plotOnly), 560);
+assert.equal(pricePerSqm(plotOnly), 18);
 
 // Valid rent PPS still works
 const apt = {

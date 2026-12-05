@@ -40,6 +40,10 @@ const MAX_PPS_SALE_USD = 8000;
  * Example: ETB 8,000 rent on an 8,000 m² “apartment”. Land is excluded.
  */
 const MIN_PPS_USD = 1;
+/** House-rent under this is a plot treated as floor area, not a market rent. */
+const MIN_PPS_HOUSE_RENT_USD = 8;
+/** Apartment-rent under this is a size error. */
+const MIN_PPS_RENT_USD = 3;
 
 /**
  * USD for filters, sort, and histograms.
@@ -247,8 +251,11 @@ function listingModeSql() {
 
 /**
  * House sale and land use the plot.
- * Rent uses living area only — never fall back to land (plot ≠ rentable m²).
- * If a house copied plot into living (sizes equal), treat living as unknown.
+ * Apartment rent uses living area only.
+ * House rent prefers a floor size that is not a copy of the plot.
+ * When the listing publishes only a plot (typical EPM house), that plot is the denominator.
+ * Listings under the house-rent floor are dropped later, so a 1,300 m² compound
+ * cannot set the index.
  */
 function areaM2Sql(classExpr, modeExpr) {
   const livingRaw = `NULLIF(property_size_m2, 0)`;
@@ -265,6 +272,8 @@ function areaM2Sql(classExpr, modeExpr) {
     WHEN ${classExpr} = 'land' THEN COALESCE(${landRaw}, ${livingRaw})
     WHEN ${classExpr} = 'house' AND ${modeExpr} = 'sale'
       THEN COALESCE(${landRaw}, ${livingDistinct})
+    WHEN ${classExpr} = 'house' AND ${modeExpr} = 'rent'
+      THEN COALESCE(${livingDistinct}, ${landRaw})
     WHEN ${modeExpr} = 'rent' THEN ${livingDistinct}
     ELSE COALESCE(${livingDistinct}, ${landRaw})
   END`;
@@ -454,6 +463,7 @@ function areaM2OfListing(row) {
     livingOk = null;
   }
   if (kind === "land" || (kind === "house" && mode === "sale")) return landOk || livingOk;
+  if (kind === "house" && mode === "rent") return livingOk || landOk;
   if (mode === "rent") return livingOk;
   return livingOk || landOk;
 }
@@ -461,12 +471,19 @@ function areaM2OfListing(row) {
 /** USD/m² used by the map and the market index. Null when the figure is missing or past the cap. */
 function ppsUsdOfListing(row, etbPerUsd = 130) {
   const mode = listingModeJs(row);
+  const kind = classifyListingJs(row);
   const usd = usdOfListing(row, etbPerUsd);
   const area = areaM2OfListing(row);
   if (!mode || !usd || !area) return null;
   const pps = usd / area;
   const cap = mode === "rent" ? MAX_PPS_RENT_USD : MAX_PPS_SALE_USD;
-  if (!(pps > 0) || pps > cap || pps <= MIN_PPS_USD) return null;
+  const floor =
+    mode === "rent" && kind === "house"
+      ? MIN_PPS_HOUSE_RENT_USD
+      : mode === "rent"
+        ? MIN_PPS_RENT_USD
+        : MIN_PPS_USD;
+  if (!(pps >= floor) || pps > cap) return null;
   return pps;
 }
 
@@ -507,6 +524,8 @@ module.exports = {
   MAX_PPS_RENT_USD,
   MAX_PPS_SALE_USD,
   MIN_PPS_USD,
+  MIN_PPS_HOUSE_RENT_USD,
+  MIN_PPS_RENT_USD,
   priceCapClause,
   hasPublicPriceSql,
   usdEstimateSql,

@@ -3,9 +3,10 @@
  * Unified on canonical_area, USD, split by property class (apartment / house / …)
  * and listing mode (rent / sale). Monthly snapshots power month-over-month variation.
  *
- * Area denominator (expert brief):
+ * Area denominator:
  *   - House sale → land_area_m2
- *   - Apt sale / house rent / apt rent → property_size_m2 (living)
+ *   - House rent → floor m² when it is not a copy of the plot, otherwise the plot
+ *   - Apt sale / apt rent → property_size_m2 (living)
  *   - Land class → land_area_m2
  *
  * Outlier filter: exclude listings with USD/m² above the mode cap (rent ≤ 50;
@@ -18,6 +19,8 @@ const {
   propertyClassSql,
   listingModeSql,
   areaM2Sql,
+  MIN_PPS_HOUSE_RENT_USD,
+  MIN_PPS_RENT_USD,
   classifyListingJs,
   listingModeJs,
   canonicalDetailUrlSql,
@@ -62,8 +65,8 @@ function maxPpsSql(modeExpr) {
 /** House-rent under $8/m² and apartment-rent under $3/m² are size errors, not a market. */
 function minPpsSql(classExpr, modeExpr) {
   return `CASE
-    WHEN ${modeExpr} = 'rent' AND ${classExpr} = 'house' THEN 8
-    WHEN ${modeExpr} = 'rent' THEN 3
+    WHEN ${modeExpr} = 'rent' AND ${classExpr} = 'house' THEN ${MIN_PPS_HOUSE_RENT_USD}
+    WHEN ${modeExpr} = 'rent' THEN ${MIN_PPS_RENT_USD}
     ELSE ${MIN_PPS_USD}
   END`;
 }

@@ -62,7 +62,14 @@ function LocationPin() {
 
 function ListingCardBody({ property, title, images, verified, location, t, selected, selectDisabled, onToggleSelect }) {
   const bedrooms = property.bedrooms != null && property.bedrooms !== "" ? String(property.bedrooms) : "—";
-  const livingArea = formatLivingArea(property) || "—";
+  const livingArea = formatLivingArea(property);
+  const landM2 = Number(property.land_area_m2);
+  const landArea =
+    !livingArea && Number.isFinite(landM2) && landM2 > 0
+      ? `${Math.round(landM2).toLocaleString("en-US")} m²`
+      : null;
+  const sizeText = livingArea || landArea || "—";
+  const sizeLabel = landArea ? t("detailLandArea") : t("livingArea");
   const furnished = formatFurnishedStatus(property, t);
   const modeLabel = listingModeBadgeLabel(property, t);
 
@@ -107,9 +114,9 @@ function ListingCardBody({ property, title, images, verified, location, t, selec
           <div className="min-w-0">
             <div className="flex items-center gap-1">
               <IconRuler className="shrink-0 text-muted" size={16} />
-              <span className="truncate text-sm font-semibold text-brand-deep">{livingArea}</span>
+              <span className="truncate text-sm font-semibold text-brand-deep">{sizeText}</span>
             </div>
-            <span className="mt-0.5 block truncate text-[10px] leading-tight text-muted sm:text-xs">{t("livingArea")}</span>
+            <span className="mt-0.5 block truncate text-[10px] leading-tight text-muted sm:text-xs">{sizeLabel}</span>
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1">

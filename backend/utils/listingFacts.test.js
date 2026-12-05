@@ -35,8 +35,20 @@ assert.equal(norm3087205.quality.pps_eligible, false);
 assert.ok(norm3087205.quality.reasons.includes("living_cleared_equals_land"));
 
 const { areaM2OfListing, ppsUsdOfListing } = require("./listingFilters");
-assert.equal(areaM2OfListing(jp3087205), null);
+assert.equal(areaM2OfListing(jp3087205), 1300);
 assert.equal(ppsUsdOfListing(jp3087205), null);
+
+// Plot-only house rent stays in the index when USD/m² is a real rent (JP3174318).
+const plotOnly = {
+  property_type: "House",
+  title: "4 Bedroom House To Let",
+  property_status: "For Rent",
+  property_size_m2: null,
+  land_area_m2: 560,
+  price_usd: 10010.68
+};
+assert.equal(areaM2OfListing(plotOnly), 560);
+assert.ok(Math.abs(ppsUsdOfListing(plotOnly) - 17.88) < 0.02);
 
 // Distinct living/land stays
 const okHouse = sanitizeHouseAreas({

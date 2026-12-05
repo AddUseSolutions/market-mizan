@@ -80,9 +80,9 @@ function isHouseLike(property) {
 }
 
 /**
- * Living m² for display / PPS. House + living≈land → unknown
- * (JP3087205 plotted plot as floor size → ~$3/m²).
- * Rent never falls back to land.
+ * Floor m². House + living≈land → unknown
+ * (JP3087205 copied the plot into floor size).
+ * A plot-only house is not given a fake floor size here.
  */
 export function livingAreaM2(property) {
   const living = Number(property?.property_size_m2);
@@ -95,12 +95,20 @@ export function livingAreaM2(property) {
   return livingOk;
 }
 
-/** Area used for public PPS — rent/apt: living only; house sale: land preferred. */
+const MIN_PPS_HOUSE_RENT_USD = 8;
+
+/**
+ * Area used for public PPS.
+ * Apartment rent: floor only.
+ * House rent: floor when it differs from the plot, otherwise the plot.
+ * House sale: plot preferred.
+ */
 export function areaM2ForPricing(property) {
   const rental = isRentalListing(property);
   const living = livingAreaM2(property);
   const land = Number(property?.land_area_m2);
   const landOk = Number.isFinite(land) && land > 0 ? land : null;
+  if (rental && isHouseLike(property)) return living || landOk;
   if (rental) return living;
   if (isHouseLike(property)) return landOk || living;
   return living || landOk;
@@ -112,6 +120,10 @@ export function pricePerSqm(property) {
   const size = areaM2ForPricing(property);
   if (!Number.isFinite(usd) || !Number.isFinite(size) || size <= 0) return null;
   const pps = usd / size;
+  if (isRentalListing(property) && isHouseLike(property)) {
+    if (pps < MIN_PPS_HOUSE_RENT_USD || pps > MAX_PPS_RENT_USD) return null;
+    return Math.round(pps);
+  }
   if (!(pps > MIN_PPS_USD)) return null;
   if (isRentalListing(property) && pps > MAX_PPS_RENT_USD) return null;
   return Math.round(pps);

@@ -248,7 +248,11 @@ export default function MarketIntelligenceWidget({ market: marketProp = null, st
   };
 
   const unitHint =
-    propertyClass === "house" && listingMode === "sale" ? "USD/m² land" : "USD/m² living";
+    propertyClass === "house" && listingMode === "sale"
+      ? "USD/m² land"
+      : propertyClass === "house" && listingMode === "rent"
+        ? "USD/m² floor or plot"
+        : "USD/m² living";
 
   async function downloadExport() {
     setExporting(true);
@@ -517,7 +521,7 @@ export default function MarketIntelligenceWidget({ market: marketProp = null, st
           </table>
         </div>
         <p className={cn(dashMuted, "mt-2")}>
-          Rent listings with USD/m² above 50 are excluded. House sale uses land m²; apt sale / all rent use living m². Showing top{" "}
+          Rent listings with USD/m² above 50 are excluded. House rent under $8/m² is excluded. House sale uses land m². House rent uses floor m², or the plot when no floor size is published. Apartments use living m². Showing top{" "}
           {marketIndex?.topDistricts || 5} sub-cities by listing count.
         </p>
       </div>

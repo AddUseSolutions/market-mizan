@@ -149,7 +149,7 @@ export default function MarketIndicesBar() {
 
   useEffect(() => {
     let cancelled = false;
-    const cacheKey = "mm-market-ticker-v5";
+    const cacheKey = "mm-market-ticker-v6";
     try {
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) {
