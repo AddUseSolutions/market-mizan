@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 
-const BASE = process.env.SMOKE_BASE_URL || "https://market-mizan-web.onrender.com";
-const API = process.env.SMOKE_API_URL || "https://market-mizan-api.onrender.com";
+const BASE = process.env.SMOKE_BASE_URL || "https://mmizan.com";
+const API = process.env.SMOKE_API_URL || "https://api.mmizan.com";
 
 const errors = [];
 

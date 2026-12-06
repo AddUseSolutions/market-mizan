@@ -36,7 +36,7 @@ services:
         value: https://mmizan.com
       # Base for uploaded photo URLs (/api/media/<key>)
       - key: PUBLIC_API_URL
-        value: https://market-mizan-api.onrender.com
+        value: https://api.mmizan.com
       # Hostpoint SMTP — Passwort nur im Render-Dashboard setzen (Secret)
       # Team inbox for contact form, removal requests and admin alerts
       - key: MAIL_INBOX
