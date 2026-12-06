@@ -11,7 +11,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app/scraper
 
 COPY requirements.txt .
-RUN python -m pip install --upgrade pip \
+# Playwright's bundled Node driver needs libatomic1 before it can install Chromium.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libatomic1 \
+ && python -m pip install --upgrade pip \
  && pip install -r requirements.txt \
  && python -m playwright install --with-deps chromium \
  && rm -rf /var/lib/apt/lists/*
