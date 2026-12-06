@@ -68,7 +68,7 @@ Repository: [github.com/AddUseSolutions/market-mizan](https://github.com/AddUseS
 1. **PostgreSQL** auf Render anlegen (oder die Blueprint-DB aus `render.yaml` verwenden).
 2. **Backend (Web Service):** Root Directory `backend`, Build `npm install`, Start `npm start`. Umgebungsvariable `DATABASE_URL` mit der Postgres-URL verknüpfen. `FRONTEND_URL` auf die spätere Frontend-URL setzen (CORS).
 3. **Einmalig Schema:** In der Render-Shell des Backend-Services: `cd backend && npm run db:migrate`
-4. **Frontend (Static Site):** Root Directory `frontend`, Build `npm install && npm run build`, Publish `dist`. **Vor dem Build** `VITE_API_URL` auf die öffentliche Backend-URL setzen (z. B. `https://market-mizan-api.onrender.com`, ohne Pfad `/api`).
+4. **Frontend (Static Site):** Root Directory `frontend`, Build `npm install && npm run build`, Publish `dist`. **Vor dem Build** `VITE_API_URL` auf die öffentliche Backend-URL setzen (z. B. `https://api.mmizan.com`, ohne Pfad `/api`).
 5. **Scraper (optional):** Auf einem Rechner oder als **Render Cron Job** / Background Worker:
    - **Root Directory:** `scraper`
    - **Build Command:** `bash render-build.sh`  

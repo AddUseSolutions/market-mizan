@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distIndex = path.join(root, "dist", "index.html");
-const apiBase = (process.env.SITEMAP_API_URL || process.env.VITE_API_URL || "https://market-mizan-api.onrender.com").replace(
+const apiBase = (process.env.SITEMAP_API_URL || process.env.VITE_API_URL || "https://api.mmizan.com").replace(
   /\/$/,
   ""
 );

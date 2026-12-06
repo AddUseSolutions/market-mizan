@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 
-const BASE = process.env.SMOKE_BASE_URL || "https://market-mizan-web.onrender.com";
+const BASE = process.env.SMOKE_BASE_URL || "https://mmizan.com";
 const errors = [];
 
 async function check(name, fn) {

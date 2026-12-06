@@ -10,7 +10,7 @@
  * - page-1 ranked prefers priced cards
  * - core filters return results
  */
-const base = (process.argv[2] || process.env.API_BASE || "https://market-mizan-api.onrender.com").replace(/\/$/, "");
+const base = (process.argv[2] || process.env.API_BASE || "https://api.mmizan.com").replace(/\/$/, "");
 
 async function get(path, params = {}) {
   const url = new URL(base + path);
