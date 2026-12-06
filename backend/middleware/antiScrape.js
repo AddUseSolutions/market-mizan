@@ -23,8 +23,24 @@ function parseCsvEnv(value) {
     .filter(Boolean);
 }
 
+/**
+ * Trust client-IP headers only when an edge in front overwrites them.
+ * Render's edge (Cloudflare) does, so the default stays "true".
+ * Behind Traefik alone (Coolify, no Cloudflare) any visitor could send
+ * CF-Connecting-IP and pose as an allowlisted partner: set
+ * TRUST_FORWARDED_IP_HEADERS=false there and rely on req.ip (trust proxy).
+ */
+function trustForwardedIpHeaders() {
+  return !/^(0|false|no|off)$/i.test(String(process.env.TRUST_FORWARDED_IP_HEADERS || "true").trim());
+}
+
 /** Prefer Cloudflare / proxy headers (Render sits behind CF). */
 function clientIp(req) {
+  if (!trustForwardedIpHeaders()) {
+    return String(req.ip || req.socket?.remoteAddress || "")
+      .replace(/^::ffff:/i, "")
+      .trim();
+  }
   const cf = String(req.get("cf-connecting-ip") || "").trim();
   if (cf) return cf.replace(/^::ffff:/i, "");
   const real = String(req.get("x-real-ip") || "").trim();

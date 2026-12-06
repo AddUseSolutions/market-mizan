@@ -39,7 +39,9 @@ const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 const allowedOrigins = [frontendOrigin, "https://mmizan.com", "https://www.mmizan.com"];
 
 // Cloudflare → Render: trust forwarded client IP (and read CF-Connecting-IP in antiScrape).
-app.set("trust proxy", 2);
+// Coolify behind Traefik only: set TRUST_PROXY_HOPS=1.
+const trustProxyHops = Number.parseInt(process.env.TRUST_PROXY_HOPS || "2", 10);
+app.set("trust proxy", Number.isFinite(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 2);
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }

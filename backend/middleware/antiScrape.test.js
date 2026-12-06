@@ -52,6 +52,17 @@ assert.equal(
   "43.225.55.205"
 );
 
+// Without a trusted edge, a spoofed CF-Connecting-IP is ignored
+process.env.TRUST_FORWARDED_IP_HEADERS = "false";
+assert.equal(
+  clientIp({
+    get: (h) => (String(h).toLowerCase() === "cf-connecting-ip" ? "43.225.55.205" : ""),
+    ip: "10.0.0.1"
+  }),
+  "10.0.0.1"
+);
+delete process.env.TRUST_FORWARDED_IP_HEADERS;
+
 let nextCalled = false;
 antiScrapeListings(
   {
