@@ -398,6 +398,9 @@ class RealEthioScraper:
             mins = max(1, min(1440, int(duration)))
         except ValueError:
             mins = 90
+        # Decodo only accepts session params with the "user-<name>" form; without it -> 400 Bad Request.
+        if not user.startswith("user-"):
+            user = f"user-{user}"
         return f"{user}-session-{cls._proxy_session_id()}-sessionduration-{mins}"
 
     @classmethod
