@@ -6,7 +6,7 @@ import { Container, Section } from "../components/ui";
 import { IconArrowRight } from "../components/icons/HeroIcons";
 import { cn } from "../utils/cn";
 
-const BANNER_IMAGE = "/hero-home.jpg";
+const BANNER_IMAGE = "/hero-home-1920.webp";
 
 function IconLock({ className = "", size = 18 }) {
   return (

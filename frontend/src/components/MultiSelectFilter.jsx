@@ -71,7 +71,7 @@ export default function MultiSelectFilter({
         )}
         aria-expanded={open}
         aria-haspopup="listbox"
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
       >
         {Icon ? <Icon className="shrink-0 text-muted" size={compact ? 16 : 20} /> : null}

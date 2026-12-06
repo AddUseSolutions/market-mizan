@@ -55,10 +55,9 @@ export default function HomeHero({
     >
       <div
         className={cn(
-          "absolute inset-0 bg-cover bg-center transition-opacity duration-300",
+          "absolute inset-0 bg-cover bg-center bg-[url(/hero-home-960.webp)] md:bg-[url(/hero-home-1920.webp)] transition-opacity duration-300",
           compact ? "opacity-40" : "opacity-100"
         )}
-        style={{ backgroundImage: "url(/hero-home.jpg)" }}
         aria-hidden
       />
       <div
