@@ -98,6 +98,9 @@ app.use("/api", listingRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/roles", roleRoutes);
 app.use("/api/community", communityRoutes);
+// Phase 1 (registration, profiles, consents) — only where explicitly enabled
+const phase1Enabled = /^(1|true|yes)$/i.test(String(process.env.PHASE1_ENABLED || ""));
+if (phase1Enabled) app.use("/api/p1", require("./routes/phase1Routes"));
 app.use(errorHandler);
 
 (async () => {
@@ -125,6 +128,7 @@ app.use(errorHandler);
     await ensureHolisticLeadsSchema();
     await ensureSourcesSeed();
     await ensureMediaSchema();
+    if (phase1Enabled) await require("./db/ensurePhase1Schema").ensurePhase1Schema();
     const { ensureAnalyticsSchema, purgeOldAnalytics } = require("./utils/analyticsStore");
     ensureAnalyticsSchema()
       .then(() => {

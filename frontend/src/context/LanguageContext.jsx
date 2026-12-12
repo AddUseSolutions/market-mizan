@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { AR_STRINGS, OM_STRINGS } from "../i18n/extraLanguages";
+import { P1_EN, P1_AM } from "../phase1/strings";
 
 const SUPPORTED_LANGS = ["en", "am", "ar", "om"];
 
@@ -882,6 +883,9 @@ const STRINGS = {
 
   }
 };
+
+Object.assign(STRINGS.en, P1_EN);
+Object.assign(STRINGS.am, P1_AM);
 
 STRINGS.ar = { ...STRINGS.en, ...AR_STRINGS };
 STRINGS.om = { ...STRINGS.en, ...OM_STRINGS };

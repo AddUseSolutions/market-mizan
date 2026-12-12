@@ -6,6 +6,7 @@ import AppErrorBoundary from "./components/AppErrorBoundary";
 import { AuthProvider } from "./context/AuthContext";
 import { CompareProvider } from "./context/CompareContext";
 import { LanguageProvider } from "./context/LanguageContext";
+import { RegistrationProvider } from "./phase1/RegistrationContext";
 import { initAnalytics } from "./utils/analytics";
 import { startTracking } from "./utils/track";
 import "./styles/tailwind.css";
@@ -20,9 +21,11 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <BrowserRouter>
         <AuthProvider>
           <LanguageProvider>
-            <CompareProvider>
-              <App />
-            </CompareProvider>
+            <RegistrationProvider>
+              <CompareProvider>
+                <App />
+              </CompareProvider>
+            </RegistrationProvider>
           </LanguageProvider>
         </AuthProvider>
       </BrowserRouter>

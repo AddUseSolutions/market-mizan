@@ -10,6 +10,9 @@ import { ADDIS_DEFAULT_CENTER, getSubcityCenter, isInAddisBounds } from "../util
 import { readExifGps } from "../utils/exifGps";
 import { prepareListingPhoto } from "../utils/prepareListingPhoto";
 import { useLanguage } from "../context/LanguageContext";
+import { useAuth } from "../context/AuthContext";
+import { useRegistration } from "../phase1/RegistrationContext";
+import { PHASE1 } from "../phase1/flag";
 
 const fieldLabel = "flex flex-col gap-1.5 text-sm";
 const labelText = "font-semibold text-primary";
@@ -115,7 +118,7 @@ function RequiredLabel({ children }) {
   );
 }
 
-export default function ListYourPropertyPage() {
+function ListYourPropertyForm() {
   const { t } = useLanguage();
   const steps = useMemo(
     () => [
@@ -836,5 +839,34 @@ export default function ListYourPropertyPage() {
       </Container>
     </Section>
     </main>
+  );
+}
+
+
+/** Phase 1: listing requires an account (free). Without Phase 1 the form is shown as before. */
+export default function ListYourPropertyPage() {
+  const { isAuthenticated } = useAuth();
+  const { requireAccount } = useRegistration();
+  const { t } = useLanguage();
+  const [asked, setAsked] = useState(false);
+
+  useEffect(() => {
+    if (PHASE1 && !isAuthenticated && !asked) {
+      setAsked(true);
+      requireAccount("list", { role: "owner" });
+    }
+  }, [isAuthenticated, asked, requireAccount]);
+
+  if (!PHASE1 || isAuthenticated) return <ListYourPropertyForm />;
+  return (
+    <Section>
+      <Container className="max-w-xl py-16 text-center">
+        <h1 className="text-2xl font-semibold text-heading">{t("p1_trigger_title")}</h1>
+        <p className="mt-3 text-muted">{t("p1_trigger_list")}</p>
+        <Button className="mt-6" size="lg" onClick={() => requireAccount("list", { role: "owner" })}>
+          {t("p1_continue")}
+        </Button>
+      </Container>
+    </Section>
   );
 }

@@ -28,6 +28,8 @@ const AboutPage = lazy(() => import("./pages/AboutPage"));
 const SetPasswordPage = lazy(() => import("./pages/SetPasswordPage"));
 const ListYourPropertyPage = lazy(() => import("./pages/ListYourPropertyPage"));
 const ComparePage = lazy(() => import("./pages/ComparePage"));
+const AccountPage = lazy(() => import("./phase1/AccountPage"));
+import { PHASE1 } from "./phase1/flag";
 const NeighborhoodMapPage = lazy(() => import("./pages/NeighborhoodMapPage"));
 const InsightsPage = lazy(() => import("./pages/InsightsPage"));
 const AdvisorSectionPage = lazy(() => import("./pages/AdvisorSectionPage"));
@@ -105,6 +107,7 @@ function App() {
             <Route path="/search" element={<LegacySearchRedirect />} />
             <Route path="/property/:id" element={<PropertyDetailPage />} />
             <Route path="/compare" element={<ComparePage />} />
+            {PHASE1 ? <Route path="/account" element={<AccountPage />} /> : null}
             <Route
               path="/my-listings"
               element={

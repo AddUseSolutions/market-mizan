@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PHASE1 } from "../phase1/flag";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { MainNavLinks } from "./MainNavLinks";
@@ -166,7 +167,7 @@ export default function SiteHeader({ user, isAuthenticated, logout }) {
           />
           {!isAuthenticated ? (
             <Link
-              to="/login"
+              to={PHASE1 ? "/account" : "/login"}
               className="mt-2 block rounded-2xl px-3 py-2.5 text-sm font-medium text-muted hover:bg-brand-muted hover:text-brand-deep"
               onClick={closeNav}
             >
@@ -248,12 +249,17 @@ export default function SiteHeader({ user, isAuthenticated, logout }) {
                     {t("myDashboard")}
                   </HeaderNavLink>
                 ) : null}
+                {PHASE1 ? (
+                  <HeaderNavLink to="/account" onClick={closeNav}>
+                    {t("navAccount")}
+                  </HeaderNavLink>
+                ) : null}
                 <button type="button" className={navLink} onClick={() => { logout(); closeNav(); }}>
                   {t("signOut")}
                 </button>
               </>
             ) : (
-              <HeaderNavLink to="/login" onClick={closeNav}>
+              <HeaderNavLink to={PHASE1 ? "/account" : "/login"} onClick={closeNav}>
                 {t("signIn")}
               </HeaderNavLink>
             )}

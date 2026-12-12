@@ -1,0 +1,475 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import api from "../api";
+import { Modal, Button, Input } from "../components/ui";
+import { useLanguage } from "../context/LanguageContext";
+import { useAuth } from "../context/AuthContext";
+import { cn } from "../utils/cn";
+import { Field, Check } from "./fields";
+import { ROLES, ROLE_ICON, EMAIL_REQUIRED_ROLES, CHANNELS } from "./options";
+import { SeekerForm, EMPTY_SEARCH, ROLE_FORMS } from "./RoleForms";
+import { readSignupSource } from "./flag";
+
+const STEP_INDEX = { role: 1, phone: 2, name: 3, consent: 4, profile: 5 };
+
+function apiError(err) {
+  return err?.response?.data || { code: "network" };
+}
+
+export default function RegistrationModal({ reason = "generic", presetRole, startMode = "register", onDone, onCancel }) {
+  const { t, lang, setLanguage } = useLanguage();
+  const { loginWithToken } = useAuth();
+
+  const [step, setStep] = useState(startMode === "login" ? "phone" : "trigger");
+  const [mode, setMode] = useState(startMode); // register | login
+  const [role, setRole] = useState(presetRole || "");
+  const [phone, setPhone] = useState("");
+  const [channel, setChannel] = useState("sms");
+  const [codeSent, setCodeSent] = useState(null); // {phoneMasked, devCode}
+  const [code, setCode] = useState("");
+  const [resendIn, setResendIn] = useState(0);
+  const [regToken, setRegToken] = useState("");
+  const [verifiedPhone, setVerifiedPhone] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [consents, setConsents] = useState({ terms: false, marketing: false });
+  const [profile, setProfile] = useState(EMPTY_SEARCH);
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [userName, setUserName] = useState("");
+  const [config, setConfig] = useState(null);
+
+  useEffect(() => {
+    api.get("/p1/config").then((r) => setConfig(r.data)).catch(() => setConfig({ channels: [] }));
+  }, []);
+
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const id = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [resendIn]);
+
+  useEffect(() => {
+    setErrors({});
+    setMessage("");
+  }, [step]);
+
+  useEffect(() => {
+    if (role && role !== "seeker" && ROLE_FORMS[role]) setProfile({});
+    if (role === "seeker") setProfile(EMPTY_SEARCH);
+  }, [role]);
+
+  const emailRequired = useMemo(
+    () => EMAIL_REQUIRED_ROLES.includes(role) || (verifiedPhone && !verifiedPhone.startsWith("+251")),
+    [role, verifiedPhone]
+  );
+
+  const triggerText = t(`p1_trigger_${["contact", "save", "alerts", "list"].includes(reason) ? reason : "generic"}`);
+
+  // ---- step handlers ----
+
+  async function sendCode() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await api.post("/p1/otp/request", { phone, channel, language: lang === "am" ? "am" : "en" });
+      setCodeSent(r.data);
+      setResendIn(60);
+      setCode("");
+    } catch (err) {
+      const e = apiError(err);
+      if (e.code === "invalid_phone") setErrors({ phone: "x" }), setMessage(t("p1_s2_invalid_phone"));
+      else if (e.code === "too_soon") setResendIn(e.retryAfterSeconds || 60);
+      else if (e.code === "locked") setMessage(t("p1_s2_locked"));
+      else if (e.code === "channel_unavailable" || err?.response?.status === 503) setMessage(t("p1_s2_unavailable"));
+      else setMessage(t("p1_err_generic"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function verifyCode() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const r = await api.post("/p1/otp/verify", { phone: codeSent?.phone || phone, code });
+      if (r.data.status === "login") {
+        loginWithToken(r.data.token, r.data.user);
+        setUserName(r.data.user?.firstName || "");
+        setMessage(t("p1_s2_exists"));
+        setTimeout(() => onDone(true), 900);
+        return;
+      }
+      setRegToken(r.data.registrationToken);
+      setVerifiedPhone(r.data.phone);
+      setMode("register");
+      setStep(role ? "name" : "role");
+    } catch (err) {
+      const e = apiError(err);
+      if (e.code === "wrong_code") setMessage(t("p1_s2_wrong", { n: e.triesLeft }));
+      else if (e.code === "locked") setMessage(t("p1_s2_locked"));
+      else if (e.code === "expired") setMessage(t("p1_s2_expired"));
+      else setMessage(t("p1_err_generic"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function nextFromName() {
+    const errs = {};
+    if (fullName.trim().length < 2 || fullName.trim().length > 80) errs.fullName = "name_length";
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) errs.email = "email_format";
+    if (!email && emailRequired) errs.email = "email_required";
+    setErrors(errs);
+    if (!Object.keys(errs).length) setStep("consent");
+  }
+
+  async function submitRegistration() {
+    if (!consents.terms) {
+      setErrors({ terms: "terms_required" });
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await api.post("/p1/register", {
+        registrationToken: regToken,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        language: lang === "am" ? "am" : "en",
+        roles: [role],
+        consents,
+        source: readSignupSource()
+      });
+      loginWithToken(r.data.token, r.data.user);
+      setUserName(r.data.user?.firstName || fullName.split(" ")[0]);
+      setStep("profile");
+    } catch (err) {
+      const e = apiError(err);
+      if (e.code === "registration_expired") {
+        setMode("register");
+        setCodeSent(null);
+        setStep("phone");
+        return;
+      }
+      if (e.errors) {
+        setErrors(e.errors);
+        if (e.errors.fullName || e.errors.email) setStep("name");
+      }
+      setMessage(e.code === "phone_exists" ? t("p1_s2_exists") : t("p1_err_generic"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveProfile() {
+    setBusy(true);
+    setErrors({});
+    try {
+      if (role === "seeker") await api.post("/p1/me/search-profiles", profile);
+      else await api.put(`/p1/me/roles/${role}`, { profile });
+      setStep(role === "service_provider" ? "thanks" : "done");
+    } catch (err) {
+      const e = apiError(err);
+      if (e.errors) setErrors(e.errors);
+      setMessage(t("p1_err_generic"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function finishLater() {
+    // Partial role answers are kept so the user can continue from the dashboard.
+    if (role && role !== "seeker" && Object.keys(profile || {}).length) {
+      await api.put(`/p1/me/roles/${role}`, { profile }).catch(() => {});
+    }
+    onDone(true);
+  }
+
+  // ---- render helpers ----
+
+  const progress = STEP_INDEX[step];
+  const title = step === "trigger" ? t("p1_trigger_title") : progress ? t(`p1_s${progress}_title`) : t("p1_done_title");
+
+  function Footer({ onBack, onNext, nextLabel, nextDisabled, extra }) {
+    return (
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+        {onBack ? (
+          <Button variant="ghost" onClick={onBack} disabled={busy}>
+            {t("p1_back")}
+          </Button>
+        ) : (
+          <span />
+        )}
+        <div className="flex flex-wrap gap-2">
+          {extra}
+          {onNext ? (
+            <Button onClick={onNext} disabled={busy || nextDisabled}>
+              {nextLabel || t("p1_next")}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  const msg = message ? (
+    <p className="mt-3 rounded-lg bg-brand-muted/60 px-3 py-2 text-sm text-brand-deep" role="status">
+      {message}
+    </p>
+  ) : null;
+
+  return (
+    <Modal open onClose={() => onCancel()} title={title} className="max-w-xl">
+      {progress ? (
+        <div className="mb-4">
+          <div className="mb-1 text-xs font-medium text-muted">{t("p1_step_of", { n: progress })}</div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-line/60">
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(progress / 5) * 100}%` }} />
+          </div>
+        </div>
+      ) : null}
+
+      {step === "trigger" ? (
+        <div>
+          <p className="text-base text-text">{triggerText}</p>
+          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+            <Button size="lg" className="flex-1" onClick={() => setStep("role")}>
+              {t("p1_continue")}
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              className="flex-1"
+              onClick={() => {
+                setMode("login");
+                setStep("phone");
+              }}
+            >
+              {t("p1_have_account")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {step === "role" ? (
+        <div className="flex flex-col gap-5">
+          <Field group label={t("p1_s1_language")}>
+            <div className="inline-flex w-fit rounded-lg border border-line p-0.5">
+              {[
+                ["am", "አማርኛ"],
+                ["en", "English"]
+              ].map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={lang === code}
+                  onClick={() => setLanguage(code)}
+                  className={cn("rounded-md px-3 py-1.5 text-sm font-medium", lang === code ? "bg-primary text-white" : "text-muted")}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field group label={t("p1_s1_role")} hint={t("p1_s1_role_hint")} error={errors.roles}>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {ROLES.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  aria-pressed={role === r}
+                  onClick={() => setRole(r)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-sm font-medium transition-colors",
+                    role === r ? "border-primary bg-primary/5 text-primary" : "border-line hover:border-primary"
+                  )}
+                >
+                  <span className="text-xl" aria-hidden>
+                    {ROLE_ICON[r]}
+                  </span>
+                  {t(`p1_role_${r}`)}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Footer
+            onBack={startMode === "login" ? null : () => setStep("trigger")}
+            onNext={() => (role ? setStep(regToken ? "name" : "phone") : setErrors({ roles: "pick_role" }))}
+          />
+        </div>
+      ) : null}
+
+      {step === "phone" ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-muted">{t("p1_s2_hint")}</p>
+          {!codeSent ? (
+            <>
+              <Field label={t("p1_s2_phone")} error={null}>
+                <div className="flex gap-2">
+                  <span className="flex items-center rounded-lg border border-line bg-line/30 px-3 text-sm text-muted">+251</span>
+                  <Input
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="0911 234 567"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className={errors.phone ? "border-destructive" : ""}
+                  />
+                </div>
+              </Field>
+              <Field group label={t("p1_s2_channel")}>
+                <div className="flex gap-2">
+                  {["sms", "telegram"].map((c) => {
+                    const available = !config || (config.channels || []).includes(c);
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        disabled={!available}
+                        aria-pressed={channel === c}
+                        onClick={() => setChannel(c)}
+                        className={cn(
+                          "rounded-full border px-4 py-1.5 text-sm font-medium",
+                          channel === c ? "border-primary bg-primary text-white" : "border-line",
+                          !available && "opacity-40"
+                        )}
+                      >
+                        {t(`p1_channel_${c}`)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </Field>
+              <Footer
+                onBack={mode === "login" && startMode !== "login" ? () => setStep("trigger") : mode === "register" ? () => setStep("role") : null}
+                onNext={sendCode}
+                nextLabel={t("p1_s2_send")}
+                nextDisabled={phone.replace(/\D/g, "").length < 9}
+              />
+            </>
+          ) : (
+            <>
+              <p className="text-sm">{t("p1_s2_code_sent", { phone: codeSent.phoneMasked })}</p>
+              {codeSent.devCode ? (
+                <p className="rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+                  {t("p1_s2_test_code", { code: codeSent.devCode })}
+                </p>
+              ) : null}
+              <Field label={t("p1_s2_code")}>
+                <Input
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  className="text-center text-lg tracking-[0.4em]"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  autoFocus
+                />
+              </Field>
+              <Footer
+                onBack={() => setCodeSent(null)}
+                onNext={verifyCode}
+                nextLabel={t("p1_s2_verify")}
+                nextDisabled={code.length !== 6}
+                extra={
+                  <Button variant="ghost" disabled={resendIn > 0 || busy} onClick={sendCode}>
+                    {resendIn > 0 ? t("p1_s2_resend_in", { s: resendIn }) : t("p1_s2_resend")}
+                  </Button>
+                }
+              />
+            </>
+          )}
+          {msg}
+        </div>
+      ) : null}
+
+      {step === "name" ? (
+        <div className="flex flex-col gap-4">
+          <Field label={t("p1_s3_name")} error={errors.fullName}>
+            <Input autoComplete="name" maxLength={80} value={fullName} onChange={(e) => setFullName(e.target.value)} autoFocus />
+          </Field>
+          <Field
+            label={emailRequired ? t("p1_s3_email") : t("p1_s3_email_optional")}
+            hint={emailRequired ? t("p1_s3_email_required_why") : t("p1_s3_email_why")}
+            error={errors.email}
+          >
+            <Input type="email" autoComplete="email" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Footer onNext={nextFromName} />
+          {msg}
+        </div>
+      ) : null}
+
+      {step === "consent" ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-text">{t("p1_s4_summary")}</p>
+          <Link to="/privacy" target="_blank" className="text-sm font-medium text-primary underline">
+            {t("p1_s4_read_more")}
+          </Link>
+          <div className="flex flex-col gap-3 rounded-xl border border-line p-4">
+            <Check checked={consents.terms} onChange={(v) => setConsents((c) => ({ ...c, terms: v }))}>
+              <span className="font-semibold">{t("p1_s4_terms")}</span>{" "}
+              <Link to="/terms" target="_blank" className="text-primary underline">
+                ↗
+              </Link>
+            </Check>
+            {errors.terms ? <span className="text-xs text-destructive">{t("p1_s4_terms_required")}</span> : null}
+            <div>
+              <div className="mb-2 text-sm font-semibold text-primary">{t("p1_s4_channels")}</div>
+              <div className="grid grid-cols-2 gap-2">
+                {CHANNELS.map((ch) => (
+                  <Check key={ch} checked={consents[ch]} onChange={(v) => setConsents((c) => ({ ...c, [ch]: v }))}>
+                    {t(`p1_consent_${ch}`)}
+                  </Check>
+                ))}
+              </div>
+            </div>
+            <Check checked={consents.marketing} onChange={(v) => setConsents((c) => ({ ...c, marketing: v }))}>
+              {t("p1_s4_marketing")}
+            </Check>
+          </div>
+          <Footer onBack={() => setStep("name")} onNext={submitRegistration} />
+          {msg}
+        </div>
+      ) : null}
+
+      {step === "profile" ? (
+        <div>
+          {role === "seeker" ? (
+            <SeekerForm value={profile} onChange={setProfile} errors={errors} />
+          ) : ROLE_FORMS[role] ? (
+            (() => {
+              const Form = ROLE_FORMS[role];
+              return <Form value={profile} onChange={setProfile} />;
+            })()
+          ) : null}
+          <Footer
+            onNext={saveProfile}
+            nextLabel={t("p1_finish")}
+            extra={
+              <Button variant="ghost" onClick={finishLater} disabled={busy}>
+                {t("p1_later")}
+              </Button>
+            }
+          />
+          {msg}
+        </div>
+      ) : null}
+
+      {step === "done" || step === "thanks" ? (
+        <div className="text-center">
+          <div className="mb-3 text-4xl" aria-hidden>
+            ✅
+          </div>
+          <p className="text-lg font-semibold">{t("p1_done_body", { name: userName || fullName.split(" ")[0] })}</p>
+          {step === "thanks" ? <p className="mt-2 text-sm text-muted">{t("p1_sp_thanks")}</p> : null}
+          <Button className="mt-6" size="lg" onClick={() => onDone(true)}>
+            {t("p1_continue")}
+          </Button>
+        </div>
+      ) : null}
+    </Modal>
+  );
+}

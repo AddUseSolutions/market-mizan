@@ -6,6 +6,8 @@ import { buildContactFormWhatsAppMessage, buildWhatsAppUrl, getPropertyPageUrl }
 import { heuristicTriage, prependInquiryScore } from "../utils/inquiryScore";
 import api from "../api";
 import { useLanguage } from "../context/LanguageContext";
+import { useAuth } from "../context/AuthContext";
+import { PHASE1 } from "../phase1/flag";
 import { track } from "../utils/track";
 import { Input, Textarea, Button, Card, CardContent } from "./ui";
 
@@ -45,6 +47,15 @@ export default function PropertyContactForm({
   useEffect(() => {
     setError(null);
   }, [initialSubject, serviceLabel, property?.property_id]);
+
+  const { user: authUser } = useAuth();
+  useEffect(() => {
+    if (!PHASE1 || !authUser) return;
+    setFirstName((v) => v || authUser.firstName || "");
+    setLastName((v) => v || authUser.lastName || "");
+    setEmail((v) => v || authUser.email || "");
+    setPhone((v) => v || authUser.phone || "");
+  }, [authUser]);
 
   function campaignFields() {
     const params = new URLSearchParams(window.location.search);
