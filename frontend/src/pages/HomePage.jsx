@@ -4,6 +4,9 @@ import api from "../api";
 import PropertyCard from "../components/PropertyCard";
 import HomeHero from "../components/HomeHero";
 import MarketIndicesBar from "../components/MarketIndicesBar";
+
+// Mizan Index board is hidden until VITE_SHOW_MIZAN_INDEX=true is set at build time.
+const SHOW_MIZAN_INDEX = import.meta.env.VITE_SHOW_MIZAN_INDEX === "true";
 import HomeMapTeaser from "../components/HomeMapTeaser";
 import Pagination from "../components/Pagination";
 import RecommendationsSection from "../components/RecommendationsSection";
@@ -226,7 +229,7 @@ function HomePage() {
         onAfterApply={focusListings}
       />
       {!resultsMode ? <RecommendationsSection /> : null}
-      {!resultsMode ? <MarketIndicesBar /> : null}
+      {!resultsMode && SHOW_MIZAN_INDEX ? <MarketIndicesBar /> : null}
       <Section id="listings" className={resultsMode ? "scroll-mt-28 pt-4 sm:pt-6" : "scroll-mt-20 pt-8 sm:pt-12"}>
         <Container>
           <header className="mb-6">
