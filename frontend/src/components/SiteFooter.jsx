@@ -190,7 +190,7 @@ function SiteFooter() {
         <Container>
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <Link to="/" className="inline-flex shrink-0 flex-col items-start gap-1" aria-label={t("footerHomeAria")}>
-              <img src="/Market_Mizan_Logo_Footer_Black.png" alt="Market Mizan" className="h-14 w-auto" />
+              <img src="/logo-footer-112.png" alt="Market Mizan" width="168" height="112" loading="lazy" decoding="async" className="h-14 w-auto" />
             </Link>
 
             <ul className="flex gap-2.5" aria-label={t("navSocial")}>

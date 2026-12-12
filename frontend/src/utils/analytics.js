@@ -6,6 +6,8 @@
 const DEFAULT_GA_ID = "G-7NESMN9BJZ";
 const gaId =
   (typeof import.meta !== "undefined" && import.meta.env.VITE_GA_MEASUREMENT_ID) || DEFAULT_GA_ID;
+const clarityId =
+  (typeof import.meta !== "undefined" && String(import.meta.env.VITE_CLARITY_PROJECT_ID || "").trim()) || "";
 const siteVerification =
   typeof import.meta !== "undefined" ? import.meta.env.VITE_GOOGLE_SITE_VERIFICATION : "";
 
@@ -48,6 +50,20 @@ export function initAnalytics() {
   }
 
   ensureGtag();
+  initClarity();
+}
+
+/** Microsoft Clarity (heatmaps / session replays). Only loads when VITE_CLARITY_PROJECT_ID is set at build. */
+function initClarity() {
+  if (!clarityId || typeof window === "undefined" || window.clarity) return;
+  if (!/^[a-z0-9]{6,16}$/i.test(clarityId)) return;
+  window.clarity = function clarity() {
+    (window.clarity.q = window.clarity.q || []).push(arguments);
+  };
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = `https://www.clarity.ms/tag/${clarityId}`;
+  document.head.appendChild(script);
 }
 
 /** Call on every client-side route change (SPA). Skips the first load — already counted by config. */

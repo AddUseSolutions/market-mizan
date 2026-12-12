@@ -117,6 +117,7 @@ export default function HeroSearchCard({ onOpenMoreFilters, onAfterSubmit = null
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("searchPlaceholder")}
+          aria-label={t("searchPlaceholder")}
           className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-muted/70"
         />
       </div>

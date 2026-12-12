@@ -12,7 +12,7 @@ const LOGIN_INIT = { email: "", password: "" };
 const REGISTER_INIT = { email: "", role: "STANDARD_USER", password: "" };
 const DASHBOARD_ROLES = [ROLES.ADMIN, ROLES.AGENCY_BROKER, ROLES.PREMIUM_BUYER, ROLES.PRIVATE_LANDLORD];
 
-const BANNER_IMAGE = "/hero-home.jpg";
+const BANNER_IMAGE = "/hero-home-1920.webp";
 
 function IconUser({ className = "", size = 18 }) {
   return (

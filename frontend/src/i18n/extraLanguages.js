@@ -224,7 +224,7 @@ export const OM_STRINGS = {
   privacyUseTitle: "Odeeffannoo akkamitti akka itti fayyadamnu",
   privacyUseBody: "Odeeffannoo waltajjii kana dhiyeessuu fi fooyyessuuf, gaaffiilee deebisuuf, bakka barbaachisetti fayyadamtoota mirkaneessuuf, akkasumas dirqama seeraa bahuuf itti fayyadamna. Odeeffannoo dhuunfaa keessan hin gurgurru.",
   privacyThirdTitle: "Qaamolee sadaffaa",
-  privacyThirdBody: "Dhiyeessitoota tajaajila hostingii, xiinxalaa ykn mirkaneessaa (fkn. Google Analytics 4 fi Google'n seenuu) fayyadamuu dandeenya. Dhiyeessitoonni kunneen odeeffannoo haala mataa isaaniitiin, hamma tajaajila dhiyeessuu fi fooyyessuuf barbaachisu qofa hojiirra oolchu. Xiinxalli fuulota kamtu akka fayyadamaman akka hubannu nu gargaara; odeeffannoo keessan gurguruuf hin oolu.",
+  privacyThirdBody: "Dhiyeessitoota tajaajila hostingii, xiinxalaa ykn mirkaneessaa (fkn. Google Analytics 4, Microsoft Clarity fi Google'n seenuu) fayyadamuu dandeenya. Dhiyeessitoonni kunneen odeeffannoo haala mataa isaaniitiin, hamma tajaajila dhiyeessuu fi fooyyessuuf barbaachisu qofa hojiirra oolchu. Xiinxalli fuulota kamtu akka fayyadamaman akka hubannu nu gargaara; odeeffannoo keessan gurguruuf hin oolu.",
   privacyRightsTitle: "Mirgoota keessan",
   privacyRightsBody: "Bakka seerri hojiirra jiru mirgoota isiniif kennutti (argachuu, sirreessuu, haquu, mormuu fi dabarsuu), karaa hello@mmizan.com nu quunnamuu dandeessu. Yeroo madaalawaa keessatti deebii ni kennina.",
   legalNoticeLead: "Odeeffannoo seera iftoomina hojiirra jiru irratti hundaa'ee dhiyaate.",

@@ -17,10 +17,21 @@ export function parsePropertyImages(propertyOrImages) {
 
 const MEDIA_URL_RE = /\/api\/media\/[a-f0-9]{32}$/;
 
+/**
+ * Source CDN that resizes on the fly from the size in the file name, e.g.
+ * ..._t_w_1440_h_900.avif → ..._t_w_720_h_540.avif (fits inside the box).
+ */
+const RESIZING_CDN_RE = /^https:\/\/d21tw07c6rnmp0\.cloudfront\.net\/.+_t_w_\d+_h_\d+\.(avif|webp|jpe?g|png)$/i;
+const CDN_SM_BOX = "_t_w_720_h_540";
+
 /** Market Mizan uploads: "sm" is a 960 px card variant of the full-quality gallery image. */
 export function mediaVariant(url, variant = "lg") {
-  if (typeof url !== "string" || variant === "lg" || !MEDIA_URL_RE.test(url)) return url;
-  return `${url}/${variant}`;
+  if (typeof url !== "string" || variant === "lg") return url;
+  if (MEDIA_URL_RE.test(url)) return `${url}/${variant}`;
+  if (variant === "sm" && RESIZING_CDN_RE.test(url)) {
+    return url.replace(/_t_w_\d+_h_\d+(\.\w+)$/, `${CDN_SM_BOX}$1`);
+  }
+  return url;
 }
 
 export function propertyImageThumb(property) {
