@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../utils/cn";
 import { mediaVariant, parsePropertyImages } from "../utils/propertyImages";
 
@@ -30,6 +30,22 @@ function GalleryPlaceholder({ label = "No photo" }) {
       <IconHome className="opacity-45" size={40} />
       <span className="text-sm">{label}</span>
     </div>
+  );
+}
+
+const SWIPE_THRESHOLD_PX = 40;
+
+function Chevron({ dir = "left" }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d={dir === "left" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -67,6 +83,87 @@ function PropertyGallery({
   const showMain = Boolean(activeUrl && !failed.has(activeUrl));
   const thumbCols = working.length <= 1 ? 1 : working.length === 2 ? 2 : 3;
 
+  const activeIndex = Math.max(0, working.indexOf(activeUrl));
+  const canCycle = working.length > 1;
+  const touchStart = useRef(null);
+  const pointerStart = useRef(null);
+  const thumbsRef = useRef(null);
+
+  function step(delta) {
+    if (!canCycle) return;
+    const next = (activeIndex + delta + working.length) % working.length;
+    setActiveUrl(working[next]);
+  }
+
+  function handleSwipe(dx, dy) {
+    if (!canCycle) return false;
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) < Math.abs(dy) * 1.2) return false;
+    step(dx < 0 ? 1 : -1);
+    return true;
+  }
+
+  function onTouchStart(e) {
+    if (e.touches.length !== 1) {
+      touchStart.current = null;
+      return;
+    }
+    const t = e.touches[0];
+    touchStart.current = { x: t.clientX, y: t.clientY };
+  }
+
+  function onTouchEnd(e) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    handleSwipe(t.clientX - start.x, t.clientY - start.y);
+  }
+
+  function onPointerDown(e) {
+    if (e.pointerType === "touch" || e.button !== 0) return;
+    pointerStart.current = { x: e.clientX, y: e.clientY };
+  }
+
+  function onPointerUp(e) {
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    if (!start || e.pointerType === "touch") return;
+    handleSwipe(e.clientX - start.x, e.clientY - start.y);
+  }
+
+  function onKeyDown(e) {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      step(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      step(1);
+    }
+  }
+
+  // Keep the active thumbnail visible in the scrolling strip.
+  useEffect(() => {
+    const strip = thumbsRef.current;
+    if (!strip || !activeUrl) return;
+    const btn = strip.querySelector('[aria-current="true"]');
+    if (!btn || strip.scrollWidth <= strip.clientWidth) return;
+    const left = btn.offsetLeft - (strip.clientWidth - btn.offsetWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+  }, [activeUrl]);
+
+  // Warm the cache for the neighbours so a swipe shows the next photo at once.
+  useEffect(() => {
+    if (!canCycle || typeof Image === "undefined") return;
+    [1, -1].forEach((d) => {
+      const url = working[(activeIndex + d + working.length) % working.length];
+      if (url) {
+        const img = new Image();
+        img.referrerPolicy = "no-referrer";
+        img.src = url;
+      }
+    });
+  }, [activeIndex, canCycle, working]);
+
   function markFailed(url) {
     if (!url) return;
     setFailed((prev) => {
@@ -77,13 +174,30 @@ function PropertyGallery({
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-line/30">
+      <div
+        className={cn(
+          "relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-line/30",
+          canCycle && "touch-pan-y select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        )}
+        onTouchStart={canCycle ? onTouchStart : undefined}
+        onTouchEnd={canCycle ? onTouchEnd : undefined}
+        onTouchCancel={canCycle ? () => (touchStart.current = null) : undefined}
+        onPointerDown={canCycle ? onPointerDown : undefined}
+        onPointerUp={canCycle ? onPointerUp : undefined}
+        onPointerLeave={canCycle ? () => (pointerStart.current = null) : undefined}
+        onKeyDown={canCycle ? onKeyDown : undefined}
+        tabIndex={canCycle ? 0 : undefined}
+        role={canCycle ? "group" : undefined}
+        aria-roledescription={canCycle ? "carousel" : undefined}
+        aria-label={canCycle ? `Photo ${activeIndex + 1} of ${working.length}` : undefined}
+      >
         {showMain ? (
           <img
             key={`${propertyId}-${activeUrl}`}
             className="h-full w-full object-cover"
             src={activeUrl}
             alt="Listing photo"
+            draggable={false}
             referrerPolicy="no-referrer"
             onError={() => markFailed(activeUrl)}
           />
@@ -99,10 +213,38 @@ function PropertyGallery({
             {statusLabel}
           </span>
         ) : null}
+
+        {canCycle && showMain ? (
+          <>
+            <button
+              type="button"
+              onClick={() => step(-1)}
+              aria-label="Previous photo"
+              className="absolute left-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-sm backdrop-blur-sm transition hover:bg-black/65 sm:left-3"
+            >
+              <Chevron dir="left" />
+            </button>
+            <button
+              type="button"
+              onClick={() => step(1)}
+              aria-label="Next photo"
+              className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white shadow-sm backdrop-blur-sm transition hover:bg-black/65 sm:right-3"
+            >
+              <Chevron dir="right" />
+            </button>
+            <span
+              className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2.5 py-1 text-xs font-semibold tabular-nums text-white"
+              aria-hidden
+            >
+              {activeIndex + 1} / {working.length}
+            </span>
+          </>
+        ) : null}
       </div>
 
       {working.length > 1 ? (
         <div
+          ref={thumbsRef}
           className={cn(
             "gap-2",
             working.length <= 4 ? "grid" : "flex overflow-x-auto pb-1",
