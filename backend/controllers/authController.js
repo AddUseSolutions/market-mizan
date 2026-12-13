@@ -239,6 +239,46 @@ async function setPasswordFromInvite(req, res, next) {
   }
 }
 
+const RESET_MINUTES = 60;
+
+/**
+ * POST /auth/forgot-password { email }
+ * Always answers the same way so it cannot be used to find out which emails have accounts.
+ */
+async function forgotPassword(req, res, next) {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const generic = { ok: true, message: "If an account exists for this email, we sent a reset link." };
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
+      return res.json(generic);
+    }
+    const { query } = require("../db/connection");
+    const { sendMail } = require("../utils/mail");
+    const { buildPasswordResetEmail } = require("../utils/passwordResetEmail");
+    const { createInviteForUser, ensureInviteSchema } = require("../utils/userInvites");
+
+    const [rows] = await query(
+      "SELECT id, email, first_name FROM users WHERE LOWER(email) = ? AND is_active = TRUE LIMIT 1",
+      [email]
+    );
+    const user = rows[0];
+    if (user) {
+      await ensureInviteSchema();
+      // Older unused links stop working once a new one is requested.
+      await query("UPDATE user_invites SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL", [user.id]);
+      const { token } = await createInviteForUser(user.id, { expiresInHours: RESET_MINUTES / 60 });
+      const { resolvePublicFrontendUrl } = require("../utils/userInvites");
+      const resetUrl = `${resolvePublicFrontendUrl()}/set-password?token=${encodeURIComponent(token)}&reset=1`;
+      const mail = buildPasswordResetEmail({ firstName: user.first_name, resetUrl, expiresMinutes: RESET_MINUTES });
+      const result = await sendMail({ to: user.email, subject: mail.subject, text: mail.text, html: mail.html });
+      if (!result.ok) console.warn("Password reset email failed:", result.reason);
+    }
+    res.json(generic);
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function validateInviteToken(req, res, next) {
   try {
     const token = String(req.query?.token || req.body?.token || "").trim();
@@ -263,5 +303,6 @@ module.exports = {
   listRoles,
   setPasswordFromInvite,
   validateInviteToken,
+  forgotPassword,
   buildTokenPayload
 };

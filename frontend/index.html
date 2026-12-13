@@ -4,13 +4,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Google tag (gtag.js) — GA4 property Market Mizan -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7NESMN9BJZ"></script>
+    <!-- Google tag (gtag.js) — GA4 property Market Mizan. The queue starts now; the script
+         itself loads after the page has rendered so it does not compete with the content. -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag("js", new Date());
       gtag("config", "G-7NESMN9BJZ");
+      (function () {
+        if (location.pathname === "/" || location.pathname === "") {
+          var mq = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
+          var href = mq("(min-width: 768px)") ? "/hero-home-1920.webp" : mq("(min-width: 481px)") ? "/hero-home-960.webp" : "/hero-home-640.webp";
+          var l = document.createElement("link");
+          l.rel = "preload"; l.as = "image"; l.href = href; l.setAttribute("fetchpriority", "high");
+          document.head.appendChild(l);
+        }
+        var started = false;
+        // GA / LinkedIn only count real visits on the live domain (not tst or local builds).
+        var live = /^(www\.)?mmizan\.com$/i.test(location.hostname);
+        window.__mmLoadThirdParty = function () {
+          if (started || !live) return; started = true;
+          var add = function (src) { var s = document.createElement("script"); s.async = true; s.src = src; document.head.appendChild(s); };
+          add("https://www.googletagmanager.com/gtag/js?id=G-7NESMN9BJZ");
+          add("https://snap.licdn.com/li.lms-analytics/insight.min.js");
+        };
+        var later = function () {
+          var go = function () { window.__mmLoadThirdParty(); };
+          if ("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 3000 }); else setTimeout(go, 1500);
+        };
+        if (document.readyState === "complete") later(); else window.addEventListener("load", later, { once: true });
+        ["pointerdown", "keydown", "scroll"].forEach(function (e) { window.addEventListener(e, function () { window.__mmLoadThirdParty(); }, { once: true, passive: true }); });
+      })();
     </script>
 
     <!-- Primary SEO — brand as "Market Mizan" / "mmizan" (spaced, not MarketMizan) -->
@@ -87,22 +111,6 @@
 
     <link rel="icon" type="image/png" href="/Market_Mizan_Logo_Header_white.png" />
     <link rel="apple-touch-icon" href="/logo-market-mizan-header.png" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Fonts load without blocking first paint (display=swap keeps text visible meanwhile) -->
-    <link
-      rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap"
-      onload="this.onload=null;this.rel='stylesheet'"
-    />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap"
-      />
-    </noscript>
 
     <script type="application/ld+json">
       {
@@ -191,12 +199,7 @@
           };
           window.lintrk.q = [];
         }
-        var s = document.getElementsByTagName("script")[0];
-        var b = document.createElement("script");
-        b.type = "text/javascript";
-        b.async = true;
-        b.src = "https://snap.licdn.com/li.lms-analytics/insight.min.js";
-        s.parentNode.insertBefore(b, s);
+        // The Insight script itself is loaded with GA after first render (see head).
       })(window.lintrk);
     </script>
     <noscript>

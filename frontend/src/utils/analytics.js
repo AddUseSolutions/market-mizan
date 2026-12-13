@@ -60,10 +60,20 @@ function initClarity() {
   window.clarity = function clarity() {
     (window.clarity.q = window.clarity.q || []).push(arguments);
   };
-  const script = document.createElement("script");
-  script.async = true;
-  script.src = `https://www.clarity.ms/tag/${clarityId}`;
-  document.head.appendChild(script);
+  // Calls are queued right away; the script loads once the page has rendered.
+  const load = () => {
+    if (document.querySelector('script[src*="clarity.ms/tag/"]')) return;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.clarity.ms/tag/${clarityId}`;
+    document.head.appendChild(script);
+  };
+  const later = () => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(load, { timeout: 2500 });
+    else window.setTimeout(load, 1200);
+  };
+  if (document.readyState === "complete") later();
+  else window.addEventListener("load", later, { once: true });
 }
 
 /** Call on every client-side route change (SPA). Skips the first load — already counted by config. */
