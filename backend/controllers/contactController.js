@@ -160,6 +160,18 @@ async function postContact(req, res, next) {
     const serviceLabel =
       typeof req.body?.serviceLabel === "string" ? req.body.serviceLabel.trim().slice(0, 120) : null;
 
+    // Same person, same listing, same message within 3 minutes = a repeated click, not a new lead.
+    const [recent] = await query(
+      `SELECT id FROM holistic_leads
+       WHERE LOWER(email) = LOWER(?) AND COALESCE(listing_ref, '') = ? AND COALESCE(message, '') = ?
+         AND created_at > ?
+       LIMIT 1`,
+      [em, listingRef || "", msg || "", new Date(Date.now() - 3 * 60 * 1000)]
+    ).catch(() => [[]]);
+    if (recent?.[0]) {
+      return res.json({ ok: true, stored: true, duplicate: true, emailed: false });
+    }
+
     await query(
       `INSERT INTO holistic_leads (
         lead_type, service_label, first_name, last_name, email, phone, message,
@@ -194,7 +206,8 @@ async function postContact(req, res, next) {
         replyTo: em,
         subject,
         text: textLines.join("\n"),
-        html
+        html,
+        headers: { "X-Mizan-Notification": "contact" }
       });
       emailed = true;
     } catch (err) {
