@@ -1,5 +1,6 @@
 const { simpleParser } = require("mailparser");
 const { recordInquiry } = require("./inquiryStore");
+const { shouldSkipInboundMail } = require("./mailLoopGuard");
 
 let running = false;
 
@@ -31,12 +32,22 @@ async function pollInboxOnce() {
       const since = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
       const uids = await client.search({ seen: false, since });
       const batch = (uids || []).slice(-15);
+      let skipped = 0;
       for (const uid of batch) {
         const message = await client.fetchOne(String(uid), { source: true, envelope: true }, { uid: true });
         if (!message?.source) continue;
         const parsed = await simpleParser(message.source);
         const from = parsed.from?.value?.[0] || {};
         const messageId = parsed.messageId || message.envelope?.messageId || `uid:${uid}`;
+        const skip = shouldSkipInboundMail({
+          fromEmail: from.address || "",
+          subject: parsed.subject || message.envelope?.subject || "",
+          headers: parsed.headers
+        });
+        if (skip) {
+          skipped += 1;
+          continue;
+        }
         await recordInquiry({
           source: "inbox",
           externalId: String(messageId).slice(0, 255),
@@ -46,7 +57,7 @@ async function pollInboxOnce() {
           body: parsed.text || String(parsed.html || "").replace(/<[^>]+>/g, " ")
         });
       }
-      return { checked: batch.length };
+      return { checked: batch.length, skipped };
     } finally {
       lock.release();
     }
