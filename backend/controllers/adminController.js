@@ -13,6 +13,7 @@ const { selectPublicGallery } = require("../utils/publicGallery");
 const { publishVerifiedListing, updateVerifiedListing, sendListingApprovedEmail, sendListingRejectedEmail } = require("../utils/publishListing");
 const { normalizeListingDraft, updateSubmissionDraft, findOwnerIdByEmail } = require("../utils/submissionEdit");
 const { resolveRejectionReason } = require("../utils/rejectionReasons");
+const { resolveBrokerSubmitter } = require("../utils/brokerSubmitter");
 const { invalidateDashboardStats } = require("./dashboardController");
 
 const SUBMISSION_LIST_COLUMNS = `
@@ -93,23 +94,26 @@ async function publishSubmission(req, res, next) {
     const gallery = selectPublicGallery(sub.images, body.imageIndexes);
     if (!gallery.ok) return res.status(400).json({ message: gallery.message });
 
-    const ownerId = await findOwnerIdByEmail(sub.contact_email);
+    // A broker's own submission (e.g. EPM staff on the public form) stays under the broker's
+    // name, so it is synced to their site like their other listings.
+    const broker = await resolveBrokerSubmitter(sub.contact_email);
+    const ownerId = broker ? broker.ownerId : await findOwnerIdByEmail(sub.contact_email);
     const isRevision = Boolean(sub.published_property_id);
     let propertyId;
     try {
       if (isRevision) {
         propertyId = await updateVerifiedListing(sub.published_property_id, sub, {
-          publisherType,
-          isPaid,
+          publisherType: broker ? broker.publisherType : publisherType,
+          isPaid: broker ? broker.isPaid : isPaid,
           ownerId,
           images: gallery.images
         });
       } else {
         propertyId = await publishVerifiedListing(sub, {
           ownerId,
-          publisherType,
-          isPaid,
-          sourceName: "Market Mizan",
+          publisherType: broker ? broker.publisherType : publisherType,
+          isPaid: broker ? broker.isPaid : isPaid,
+          sourceName: broker ? broker.sourceName : "Market Mizan",
           images: gallery.images
         });
       }
