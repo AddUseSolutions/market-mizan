@@ -1,6 +1,6 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
-const { register, login, me, listRoles, setPasswordFromInvite, validateInviteToken } = require("../controllers/authController");
+const { register, login, me, listRoles, setPasswordFromInvite, validateInviteToken, forgotPassword } = require("../controllers/authController");
 const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
@@ -15,6 +15,16 @@ const authLimiter = rateLimit({
 router.post("/auth/register", authLimiter, register);
 router.post("/auth/login", authLimiter, login);
 router.post("/auth/set-password", authLimiter, setPasswordFromInvite);
+
+// Tighter limit: each request can send an email.
+const resetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: "Too many reset requests. Please try again in 15 minutes." }
+});
+router.post("/auth/forgot-password", resetLimiter, forgotPassword);
 router.get("/auth/invite/validate", validateInviteToken);
 router.get("/auth/me", requireAuth, me);
 router.get("/auth/roles", listRoles);

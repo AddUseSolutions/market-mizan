@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "../utils/cn";
 import { mediaVariant, parsePropertyImages } from "../utils/propertyImages";
 
@@ -88,6 +89,8 @@ function PropertyGallery({
   const touchStart = useRef(null);
   const pointerStart = useRef(null);
   const thumbsRef = useRef(null);
+  const swipedRef = useRef(false);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   function step(delta) {
     if (!canCycle) return;
@@ -99,6 +102,7 @@ function PropertyGallery({
     if (!canCycle) return false;
     if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) < Math.abs(dy) * 1.2) return false;
     step(dx < 0 ? 1 : -1);
+    swipedRef.current = true;
     return true;
   }
 
@@ -109,6 +113,7 @@ function PropertyGallery({
     }
     const t = e.touches[0];
     touchStart.current = { x: t.clientX, y: t.clientY };
+    swipedRef.current = false;
   }
 
   function onTouchEnd(e) {
@@ -122,6 +127,7 @@ function PropertyGallery({
   function onPointerDown(e) {
     if (e.pointerType === "touch" || e.button !== 0) return;
     pointerStart.current = { x: e.clientX, y: e.clientY };
+    swipedRef.current = false;
   }
 
   function onPointerUp(e) {
@@ -131,7 +137,40 @@ function PropertyGallery({
     handleSwipe(e.clientX - start.x, e.clientY - start.y);
   }
 
+  function openViewer(e) {
+    if (swipedRef.current) {
+      swipedRef.current = false;
+      return;
+    }
+    if (e?.target?.closest?.("button")) return;
+    if (showMain) setViewerOpen(true);
+  }
+
+  // Full-screen viewer: lock page scroll, Esc closes, arrows step.
+  useEffect(() => {
+    if (!viewerOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") setViewerOpen(false);
+      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "ArrowRight") step(1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  });
+
   function onKeyDown(e) {
+    if (e.key === "Enter" || e.key === " ") {
+      if (e.target === e.currentTarget) {
+        e.preventDefault();
+        setViewerOpen(true);
+      }
+      return;
+    }
     if (e.key === "ArrowLeft") {
       e.preventDefault();
       step(-1);
@@ -177,7 +216,8 @@ function PropertyGallery({
       <div
         className={cn(
           "relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-line/30",
-          canCycle && "touch-pan-y select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          showMain && "cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+          canCycle && "touch-pan-y select-none"
         )}
         onTouchStart={canCycle ? onTouchStart : undefined}
         onTouchEnd={canCycle ? onTouchEnd : undefined}
@@ -185,11 +225,18 @@ function PropertyGallery({
         onPointerDown={canCycle ? onPointerDown : undefined}
         onPointerUp={canCycle ? onPointerUp : undefined}
         onPointerLeave={canCycle ? () => (pointerStart.current = null) : undefined}
-        onKeyDown={canCycle ? onKeyDown : undefined}
-        tabIndex={canCycle ? 0 : undefined}
+        onKeyDown={showMain ? onKeyDown : undefined}
+        onClick={showMain ? openViewer : undefined}
+        tabIndex={showMain ? 0 : undefined}
         role={canCycle ? "group" : undefined}
         aria-roledescription={canCycle ? "carousel" : undefined}
-        aria-label={canCycle ? `Photo ${activeIndex + 1} of ${working.length}` : undefined}
+        aria-label={
+          canCycle
+            ? `Photo ${activeIndex + 1} of ${working.length}. Open full screen`
+            : showMain
+              ? "Open photo full screen"
+              : undefined
+        }
       >
         {showMain ? (
           <img
@@ -241,6 +288,78 @@ function PropertyGallery({
           </>
         ) : null}
       </div>
+
+      {viewerOpen && showMain && typeof document !== "undefined" ? createPortal(
+        <div
+          className="fixed inset-0 z-[1000] flex h-[100dvh] flex-col bg-black"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Photos"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setViewerOpen(false);
+          }}
+        >
+          <div className="flex items-center justify-between px-4 py-3 text-white">
+            <span className="text-sm font-semibold tabular-nums">
+              {canCycle ? `${activeIndex + 1} / ${working.length}` : ""}
+            </span>
+            <button
+              type="button"
+              autoFocus
+              onClick={() => setViewerOpen(false)}
+              aria-label="Close photos"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-2xl leading-none hover:bg-white/20"
+            >
+              ×
+            </button>
+          </div>
+          <div
+            className="relative flex min-h-0 flex-1 touch-pan-y select-none items-center justify-center"
+            onTouchStart={canCycle ? onTouchStart : undefined}
+            onTouchEnd={canCycle ? onTouchEnd : undefined}
+            onPointerDown={canCycle ? onPointerDown : undefined}
+            onPointerUp={canCycle ? onPointerUp : undefined}
+            onClick={(e) => {
+              if (swipedRef.current) {
+                swipedRef.current = false;
+                return;
+              }
+              if (e.target === e.currentTarget) setViewerOpen(false);
+            }}
+          >
+            <img
+              key={`viewer-${activeUrl}`}
+              src={activeUrl}
+              alt="Listing photo"
+              draggable={false}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-contain"
+              onError={() => markFailed(activeUrl)}
+            />
+            {canCycle ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => step(-1)}
+                  aria-label="Previous photo"
+                  className="absolute left-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:left-4"
+                >
+                  <Chevron dir="left" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => step(1)}
+                  aria-label="Next photo"
+                  className="absolute right-2 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 sm:right-4"
+                >
+                  <Chevron dir="right" />
+                </button>
+              </>
+            ) : null}
+          </div>
+        </div>,
+        document.body
+      ) : null}
 
       {working.length > 1 ? (
         <div

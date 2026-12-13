@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Local fallback sized like Inter, so text does not jump when the web font arrives. */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
+  size-adjust: 107.12%;
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --color-primary: #2563eb;
   --color-primary-dark: #1d4ed8;
@@ -30,10 +40,10 @@
   --color-gold: #2563eb;
   --color-gold-dark: #1d4ed8;
 
-  --font-display: Inter, "Noto Sans Ethiopic", system-ui, sans-serif;
-  --font-heading: Inter, "Noto Sans Ethiopic", system-ui, sans-serif;
-  --font-body: Inter, "Noto Sans Ethiopic", system-ui, sans-serif;
-  --font-ethiopic: "Noto Sans Ethiopic", Inter, system-ui, sans-serif;
+  --font-display: "Inter Variable", "Inter Fallback", "Noto Sans Ethiopic Variable", system-ui, sans-serif;
+  --font-heading: "Inter Variable", "Inter Fallback", "Noto Sans Ethiopic Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter Fallback", "Noto Sans Ethiopic Variable", system-ui, sans-serif;
+  --font-ethiopic: "Noto Sans Ethiopic Variable", "Inter Variable", "Inter Fallback", system-ui, sans-serif;
 
   --shadow-card: 0 4px 24px rgba(15, 23, 42, 0.08);
   --shadow-soft: 0 2px 12px rgba(15, 23, 42, 0.06);
