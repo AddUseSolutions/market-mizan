@@ -90,16 +90,36 @@ async function sendWhatsAppAlert(text) {
   }
 }
 
+// Safety net: never send more than this many alert mails per hour, whatever happens upstream.
+const ALERT_MAILS_PER_HOUR = Number(process.env.INQUIRY_ALERTS_PER_HOUR || 20);
+let alertWindowStart = 0;
+let alertCount = 0;
+
+function alertBudgetLeft(now = Date.now()) {
+  if (now - alertWindowStart > 60 * 60 * 1000) {
+    alertWindowStart = now;
+    alertCount = 0;
+  }
+  return alertCount < ALERT_MAILS_PER_HOUR;
+}
+
 async function notifyTeam(row) {
   const text = alertText(row);
   const whatsapp = await sendWhatsAppAlert(text);
   if (!whatsapp.ok) {
-    await sendMail({
+    if (!alertBudgetLeft()) {
+      console.warn("Inquiry alert mail skipped: hourly limit reached");
+      return false;
+    }
+    alertCount += 1;
+    const sent = await sendMail({
       to: resolveTeamInbox(),
       subject: `Anfrage ${row.score}/100 — ${row.category}`,
       text,
-      replyTo: row.from_email || undefined
+      replyTo: row.from_email || undefined,
+      headers: { "Auto-Submitted": "auto-generated", "X-Mizan-Notification": "inquiry" }
     });
+    if (!sent.ok) console.warn("Inquiry alert mail failed:", sent.reason);
   }
   return whatsapp.ok;
 }
@@ -115,7 +135,8 @@ async function maybeAutoReply(row) {
     to: row.from_email,
     from: process.env.MAIL_FROM || `Market Mizan <${PUBLIC_MAILBOX}>`,
     subject: row.subject ? `Re: ${row.subject}` : "Market Mizan",
-    text: row.suggested_reply
+    text: row.suggested_reply,
+    headers: { "Auto-Submitted": "auto-replied", "X-Mizan-Notification": "auto-reply" }
   });
   return Boolean(sent.ok);
 }
