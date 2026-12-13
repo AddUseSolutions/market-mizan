@@ -311,6 +311,7 @@ const STRINGS = {
     contactSend: "Send",
     contactSending: "Sending…",
     contactSavedThanks: "Thank you. MMizan will contact you.",
+    contactSendAnother: "Send another message",
     contactSendError: "We could not save your enquiry. Please try again.",
     contactConsent: "I agree that Market Mizan stores this enquiry to contact me. See our",
     contactConsentRequired: "Please accept the privacy notice before sending.",

@@ -127,6 +127,15 @@ export default function PropertyContactForm({
     });
     const triage = heuristicTriage({ subject, body: `${waText}\n${questions}` });
     const url = buildWhatsAppUrl(prependInquiryScore(waText, triage));
+    // Already sent through the form: only open WhatsApp, do not store the same enquiry again.
+    if (saved) {
+      setSubmitting(false);
+      if (url) {
+        track("whatsapp_click", { label: subject, propertyId: property?.property_id, value: property?.price_usd });
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+      return;
+    }
     try {
       const ok = await storeEnquiry();
       if (!ok) return;
@@ -151,6 +160,34 @@ export default function PropertyContactForm({
       <h2 id="contact-form-title" className="mb-4 text-xl font-semibold text-heading">
         {title}
       </h2>
+      {saved ? (
+        <div className="flex flex-col gap-4 rounded-2xl border border-success/30 bg-success/5 p-5" role="status" aria-live="polite">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success text-lg font-bold text-white" aria-hidden>
+              ✓
+            </span>
+            <div>
+              <p className="font-semibold text-heading">{t("contactSavedThanks")}</p>
+              <p className="mt-1 text-sm text-muted">{email}</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button type="button" variant="whatsapp" onClick={handleWhatsApp}>
+              {t("contactContinueWhatsApp")}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setSaved(false);
+                setQuestions("");
+              }}
+            >
+              {t("contactSendAnother")}
+            </Button>
+          </div>
+        </div>
+      ) : (
       <form className="flex flex-col gap-4" onSubmit={handleSend} noValidate>
         <label className={fieldLabel}>
           <span className="font-medium">{t("contactSubject")}</span>
@@ -203,9 +240,6 @@ export default function PropertyContactForm({
         {error ? (
           <p className="text-sm text-destructive" role="alert">{error}</p>
         ) : null}
-        {saved ? (
-          <p className="text-sm font-medium text-success" role="status">{t("contactSavedThanks")}</p>
-        ) : null}
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button type="submit" disabled={submitting}>
@@ -216,6 +250,7 @@ export default function PropertyContactForm({
           </Button>
         </div>
       </form>
+      )}
     </>
   );
 
