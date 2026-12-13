@@ -22,7 +22,7 @@ function buildTransporter() {
 
 const PUBLIC_MAILBOX = "hello@mmizan.com";
 
-async function sendMail({ to, subject, text, html, from: fromOverride, replyTo }) {
+async function sendMail({ to, subject, text, html, from: fromOverride, replyTo, headers }) {
   const transporter = buildTransporter();
   if (!transporter) {
     return { ok: false, reason: "SMTP not configured" };
@@ -32,7 +32,7 @@ async function sendMail({ to, subject, text, html, from: fromOverride, replyTo }
     process.env.MAIL_FROM ||
     (process.env.SMTP_USER ? `Market Mizan <${process.env.SMTP_USER}>` : `Market Mizan <${PUBLIC_MAILBOX}>`);
   try {
-    await transporter.sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}) });
+    await transporter.sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
     return { ok: true };
   } catch (error) {
     return { ok: false, reason: error?.message || "SMTP send failed" };
