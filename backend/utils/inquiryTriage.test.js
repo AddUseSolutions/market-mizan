@@ -38,3 +38,16 @@ test("classify falls back when the model returns nothing", async () => {
   assert.ok(result.score >= 70);
   assert.equal(result.recommendation, "reply");
 });
+
+test("partner mail is never discarded", async () => {
+  const { classifyInquiry, isPartnerEmail } = require("./inquiryTriage");
+  assert.equal(isPartnerEmail("nebil@epmglobal.net"), true);
+  assert.equal(isPartnerEmail("someone@gmail.com"), false);
+  const fakeModel = async () => JSON.stringify({ category: "other", score: 20, recommendation: "discard", reason: "Short forward." });
+  const r = await classifyInquiry({ fromEmail: "property@epmglobal.com", subject: "Re: Fwd:", body: "see below" }, fakeModel);
+  assert.equal(r.category, "partnership");
+  assert.ok(r.score >= 80);
+  assert.equal(r.recommendation, "review");
+  const normal = await classifyInquiry({ fromEmail: "x@gmail.com", subject: "Re: Fwd:", body: "see below" }, fakeModel);
+  assert.equal(normal.recommendation, "discard");
+});

@@ -13,6 +13,36 @@ const SPAM_RE =
 const SERIOUS_RE =
   /\b(rent|rental|buy|sale|sell|viewing|visit|apartment|house|villa|birr|etb|available|tenant|landlord|mm\d{3,})\b/i;
 
+// Mail from these domains is from business partners (EPM etc.): always worth a human look.
+const DEFAULT_PARTNER_DOMAINS = "epmglobal.com,epmglobal.net";
+
+function partnerDomains(env = process.env) {
+  const raw = env.PARTNER_DOMAINS == null || String(env.PARTNER_DOMAINS).trim() === "" ? DEFAULT_PARTNER_DOMAINS : env.PARTNER_DOMAINS;
+  return String(raw)
+    .split(",")
+    .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+    .filter(Boolean);
+}
+
+function isPartnerEmail(email, env = process.env) {
+  const domain = String(email || "").trim().toLowerCase().split("@")[1] || "";
+  if (!domain) return false;
+  return partnerDomains(env).some((d) => domain === d || domain.endsWith(`.${d}`));
+}
+
+/** Partner mail is at least 80 and goes to a human, whatever the model or rules said. */
+function applyPartnerRule(result, fromEmail, env = process.env) {
+  if (!isPartnerEmail(fromEmail, env)) return result;
+  const score = Math.max(80, clampScore(result.score));
+  return {
+    ...result,
+    category: result.category === "spam" || result.category === "other" ? "partnership" : result.category,
+    score,
+    recommendation: result.recommendation === "reply" ? "reply" : "review",
+    reason: `Known partner domain. ${result.reason || ""}`.trim().slice(0, 400)
+  };
+}
+
 function clampScore(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return 0;
@@ -76,7 +106,7 @@ function parseTriageJson(text) {
 }
 
 async function classifyInquiry(message, chatCompletion) {
-  const fallback = heuristicTriage(message);
+  const fallback = applyPartnerRule(heuristicTriage(message), message.fromEmail);
   if (typeof chatCompletion !== "function") return fallback;
   const raw = await chatCompletion(
     [
@@ -84,6 +114,8 @@ async function classifyInquiry(message, chatCompletion) {
       "Return ONLY JSON with keys category, score, recommendation, reason, suggestedReply.",
       "category is one of: serious_buyer, serious_tenant, listing_owner, partnership, support, spam, other.",
       "score is 0-100. 100 means a real person asking about a home, a viewing, or their own listing. 0 means spam or junk.",
+      "Out-of-office replies, automatic replies and delivery failures are spam with score 0.",
+      "Mail from real-estate agencies, brokers or companies about cooperation, listings or data is partnership with score 70-90, recommendation review.",
       "recommendation is discard, review, or reply. Use reply only when score is at least 70 and the person asked something a human can answer.",
       "suggestedReply is a short English reply from Market Mizan. Do not invent prices, viewing times, or availability. If it should not be answered, leave suggestedReply empty.",
       "reason is one sentence."
@@ -96,11 +128,14 @@ async function classifyInquiry(message, chatCompletion) {
     }),
     500
   );
-  return parseTriageJson(raw) || fallback;
+  const parsed = parseTriageJson(raw);
+  return parsed ? applyPartnerRule(parsed, message.fromEmail) : fallback;
 }
 
 module.exports = {
   CATEGORIES,
+  isPartnerEmail,
+  applyPartnerRule,
   classifyInquiry,
   heuristicTriage,
   parseTriageJson,
