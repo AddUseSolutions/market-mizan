@@ -26,6 +26,7 @@ const LegalNoticePage = lazy(() => import("./pages/LegalNoticePage"));
 const SitemapPage = lazy(() => import("./pages/SitemapPage"));
 const AboutPage = lazy(() => import("./pages/AboutPage"));
 const SetPasswordPage = lazy(() => import("./pages/SetPasswordPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ListYourPropertyPage = lazy(() => import("./pages/ListYourPropertyPage"));
 const ComparePage = lazy(() => import("./pages/ComparePage"));
 const AccountPage = lazy(() => import("./phase1/AccountPage"));
@@ -63,7 +64,8 @@ const CANONICAL_PATHS = new Set([
   "/dashboard/market-intelligence",
   "/analytics",
   "/admin",
-  "/set-password"
+  "/set-password",
+  "/forgot-password"
 ]);
 
 function CanonicalPathRedirect() {
@@ -79,7 +81,7 @@ function CanonicalPathRedirect() {
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[40vh] items-center justify-center text-sm text-muted">
+    <div className="flex min-h-[100svh] items-start justify-center pt-24 text-sm text-muted" aria-busy="true">
       Loading…
     </div>
   );
@@ -103,6 +105,7 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/set-password" element={<SetPasswordPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/list-your-property" element={<ListYourPropertyPage />} />
             <Route path="/search" element={<LegacySearchRedirect />} />
             <Route path="/property/:id" element={<PropertyDetailPage />} />

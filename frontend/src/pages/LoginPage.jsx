@@ -273,7 +273,7 @@ export default function LoginPage() {
                     />
                     {t("loginRememberMe")}
                   </label>
-                  <Link to="/contact" className="font-medium text-primary hover:underline">
+                  <Link to="/forgot-password" className="font-medium text-primary hover:underline">
                     {t("loginForgotPassword")}
                   </Link>
                 </div>

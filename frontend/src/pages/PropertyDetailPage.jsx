@@ -232,9 +232,21 @@ function PropertyDetailPage() {
 
   if (loadState === "loading" || (!property && loadState === "loading")) {
     return (
-      <Container className="py-12">
-        <p className="text-muted">{t("loadingProperty")}</p>
-      </Container>
+      <Section className="min-h-[100svh] pt-6 sm:pt-8" aria-busy="true">
+        <Container>
+          <p className="sr-only">{t("loadingProperty")}</p>
+          <div className="h-4 w-28 animate-pulse rounded bg-line/60" aria-hidden />
+          <div className="mt-6 h-8 w-4/5 max-w-2xl animate-pulse rounded-lg bg-line/60" aria-hidden />
+          <div className="mt-4 flex gap-2" aria-hidden>
+            <div className="h-8 w-40 animate-pulse rounded-full bg-line/50" />
+            <div className="h-8 w-24 animate-pulse rounded-full bg-line/50" />
+          </div>
+          <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]" aria-hidden>
+            <div className="aspect-[16/10] w-full animate-pulse rounded-2xl bg-line/50" />
+            <div className="hidden h-72 animate-pulse rounded-2xl bg-line/40 lg:block" />
+          </div>
+        </Container>
+      </Section>
     );
   }
 

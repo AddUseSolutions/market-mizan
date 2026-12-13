@@ -17,14 +17,14 @@ function IconLock({ className = "", size = 18 }) {
   );
 }
 
-function SubmitButton({ children, loading }) {
+function SubmitButton({ children, loading, busyLabel = "Activating account…" }) {
   return (
     <button
       type="submit"
       disabled={loading}
       className="flex w-full items-center justify-between rounded-2xl bg-primary px-5 py-3.5 text-sm font-semibold text-white shadow-soft transition-colors hover:bg-primary-dark disabled:pointer-events-none disabled:opacity-50"
     >
-      <span>{loading ? "Activating account…" : children}</span>
+      <span>{loading ? busyLabel : children}</span>
       {!loading ? <IconArrowRight className="text-white" size={18} /> : null}
     </button>
   );
@@ -34,6 +34,7 @@ export default function SetPasswordPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get("token") || "";
+  const isReset = params.get("reset") === "1";
   const auth = useAuth();
   const [invite, setInvite] = useState(null);
   const [password, setPassword] = useState("");
@@ -98,10 +99,12 @@ export default function SetPasswordPage() {
               <div className="absolute inset-0 flex flex-col justify-end p-8">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Market Mizan</p>
                 <h2 className="mt-3 font-heading text-3xl font-bold leading-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">
-                  {isBroker ? "Trusted broker access" : "Activate your account"}
+                  {isReset ? "Reset your password" : isBroker ? "Trusted broker access" : "Activate your account"}
                 </h2>
                 <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/90">
-                  {isBroker
+                  {isReset
+                    ? "Choose a new password for your Market Mizan account. You are signed in right after."
+                    : isBroker
                     ? "Publish verified listings instantly and manage your portfolio from a professional investor-grade dashboard."
                     : "Set a secure password to access your Market Mizan dashboard."}
                 </p>
@@ -110,17 +113,17 @@ export default function SetPasswordPage() {
 
             <div className="p-6 sm:p-8 lg:p-10">
               <div className="mb-6">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Secure invite</p>
-                <h1 className="mt-2 font-heading text-2xl font-bold text-brand-deep">Set your password</h1>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">{isReset ? "Password reset" : "Secure invite"}</p>
+                <h1 className="mt-2 font-heading text-2xl font-bold text-brand-deep">{isReset ? "Choose a new password" : "Set your password"}</h1>
               </div>
 
-              {loading ? <p className="text-muted">Validating your invite…</p> : null}
+              {loading ? <p className="text-muted">{isReset ? "Checking your link…" : "Validating your invite…"}</p> : null}
 
               {!loading && invite?.valid ? (
                 <>
                   <div className="mb-6 rounded-2xl border border-line bg-brand-muted/20 px-4 py-3 text-sm">
                     <p className="font-medium text-brand-deep">
-                      Welcome{invite.firstName ? `, ${invite.firstName}` : ""}
+                      {isReset ? "Hello" : "Welcome"}{invite.firstName ? `, ${invite.firstName}` : ""}
                     </p>
                     <p className="mt-1 text-muted">
                       Account: <strong className="text-brand-deep">{invite.email}</strong>
@@ -171,21 +174,34 @@ export default function SetPasswordPage() {
                       </p>
                     ) : null}
 
-                    <SubmitButton loading={submitting}>Activate account</SubmitButton>
+                    <SubmitButton loading={submitting} busyLabel={isReset ? "Saving…" : "Activating account…"}>
+                      {isReset ? "Save new password" : "Activate account"}
+                    </SubmitButton>
                   </form>
 
                   <p className="mt-5 text-xs leading-relaxed text-muted">
-                    Link valid for 72 hours. By continuing you agree to use Market Mizan for professional property listings.
+                    {isReset
+                      ? "Link valid for 60 minutes and works once."
+                      : "Link valid for 72 hours. By continuing you agree to use Market Mizan for professional property listings."}
                   </p>
                 </>
               ) : null}
 
               {!loading && !invite?.valid ? (
                 <div className="space-y-4">
-                  <p className="text-sm text-destructive">{error || "Invite invalid."}</p>
-                  <Link to="/login" className="text-sm font-semibold text-primary hover:underline">
-                    Go to login
-                  </Link>
+                  <p className="text-sm text-destructive">
+                    {isReset ? "This reset link is invalid, already used or expired." : error || "Invite invalid."}
+                  </p>
+                  <div className="flex flex-wrap gap-4">
+                    {isReset ? (
+                      <Link to="/forgot-password" className="text-sm font-semibold text-primary hover:underline">
+                        Request a new link
+                      </Link>
+                    ) : null}
+                    <Link to="/login" className="text-sm font-semibold text-primary hover:underline">
+                      Go to login
+                    </Link>
+                  </div>
                 </div>
               ) : null}
             </div>
