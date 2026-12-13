@@ -87,7 +87,7 @@ exports.config = (req, res) => {
 
 exports.requestOtp = async (req, res) => {
   const phone = normalizePhone(req.body?.phone);
-  const channel = req.body?.channel === "telegram" ? "telegram" : "sms";
+  const channel = ["telegram", "whatsapp"].includes(req.body?.channel) ? req.body.channel : "sms";
   if (!phone) return fail(res, 400, "invalid_phone", "Please enter a valid mobile number.");
   if (!channelsAvailable().includes(channel)) {
     return fail(res, 503, "channel_unavailable", "This channel is not available yet.");

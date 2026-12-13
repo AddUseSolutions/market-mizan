@@ -13,7 +13,11 @@ import { readSignupSource } from "./flag";
 const STEP_INDEX = { role: 1, phone: 2, name: 3, consent: 4, profile: 5 };
 
 function apiError(err) {
-  return err?.response?.data || { code: "network" };
+  const data = err?.response?.data;
+  if (data && typeof data === "object") return data;
+  if (err?.response?.status === 429) return { code: "rate_limited" };
+  if (err?.response) return { code: "server", status: err.response.status };
+  return { code: "network" };
 }
 
 export default function RegistrationModal({ reason = "generic", presetRole, startMode = "register", onDone, onCancel }) {
@@ -67,6 +71,15 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
 
   const triggerText = t(`p1_trigger_${["contact", "save", "alerts", "list"].includes(reason) ? reason : "generic"}`);
 
+  // Message for errors without a step-specific text: say what happened when we know it.
+  function fallbackMessage(e) {
+    if (e?.code === "rate_limited") return t("p1_err_rate_limited");
+    if (e?.code === "network") return t("p1_err_network");
+    if (e?.code === "email_exists") return t("p1_err_email_exists");
+    if (lang !== "am" && e?.message) return e.message;
+    return t("p1_err_generic");
+  }
+
   // ---- step handlers ----
 
   async function sendCode() {
@@ -83,7 +96,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
       else if (e.code === "too_soon") setResendIn(e.retryAfterSeconds || 60);
       else if (e.code === "locked") setMessage(t("p1_s2_locked"));
       else if (e.code === "channel_unavailable" || err?.response?.status === 503) setMessage(t("p1_s2_unavailable"));
-      else setMessage(t("p1_err_generic"));
+      else setMessage(fallbackMessage(e));
     } finally {
       setBusy(false);
     }
@@ -110,7 +123,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
       if (e.code === "wrong_code") setMessage(t("p1_s2_wrong", { n: e.triesLeft }));
       else if (e.code === "locked") setMessage(t("p1_s2_locked"));
       else if (e.code === "expired") setMessage(t("p1_s2_expired"));
-      else setMessage(t("p1_err_generic"));
+      else setMessage(fallbackMessage(e));
     } finally {
       setBusy(false);
     }
@@ -156,7 +169,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
         setErrors(e.errors);
         if (e.errors.fullName || e.errors.email) setStep("name");
       }
-      setMessage(e.code === "phone_exists" ? t("p1_s2_exists") : t("p1_err_generic"));
+      setMessage(e.code === "phone_exists" ? t("p1_s2_exists") : fallbackMessage(e));
     } finally {
       setBusy(false);
     }
@@ -172,7 +185,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
     } catch (err) {
       const e = apiError(err);
       if (e.errors) setErrors(e.errors);
-      setMessage(t("p1_err_generic"));
+      setMessage(fallbackMessage(e));
     } finally {
       setBusy(false);
     }
@@ -321,7 +334,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
               </Field>
               <Field group label={t("p1_s2_channel")}>
                 <div className="flex gap-2">
-                  {["sms", "telegram"].map((c) => {
+                  {["sms", "telegram", "whatsapp"].map((c) => {
                     const available = !config || (config.channels || []).includes(c);
                     return (
                       <button

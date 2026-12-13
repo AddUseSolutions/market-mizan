@@ -6,12 +6,25 @@ const { requireAuth } = require("../middleware/auth");
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-const otpLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false });
+// Separate budgets per step, answered as JSON so the form can say what happened.
+// Per-number limits (resend wait, 5 codes/hour, 3 tries) are enforced in the controller.
+const limited = (max) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (req, res) =>
+      res.status(429).json({ code: "rate_limited", message: "Too many attempts. Please wait 15 minutes and try again." })
+  });
+const otpRequestLimiter = limited(15);
+const otpVerifyLimiter = limited(30);
+const registerLimiter = limited(30);
 
 router.get("/config", c.config);
-router.post("/otp/request", otpLimiter, wrap(c.requestOtp));
-router.post("/otp/verify", otpLimiter, wrap(c.verifyOtp));
-router.post("/register", otpLimiter, wrap(c.register));
+router.post("/otp/request", otpRequestLimiter, wrap(c.requestOtp));
+router.post("/otp/verify", otpVerifyLimiter, wrap(c.verifyOtp));
+router.post("/register", registerLimiter, wrap(c.register));
 
 router.get("/me", requireAuth, wrap(c.me));
 router.patch("/me", requireAuth, wrap(c.updateMe));
