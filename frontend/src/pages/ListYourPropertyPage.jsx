@@ -139,6 +139,7 @@ function ListYourPropertyForm() {
   const [listening, setListening] = useState(false);
   const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
+  const [stepHints, setStepHints] = useState([]);
   const [success, setSuccess] = useState("");
   const [mapFlyTo, setMapFlyTo] = useState(null);
   // "camera" | "photo" | "device" | "manual" — once set, the sub-city default no longer moves the pin.
@@ -202,6 +203,45 @@ function ListYourPropertyForm() {
 
   function setField(key, value) {
     setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  // Hints disappear on a new step and shrink as the user fixes things.
+  useEffect(() => {
+    setStepHints([]);
+  }, [step]);
+  useEffect(() => {
+    setStepHints((prev) => (prev.length ? stepProblems() : prev));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form, images]);
+
+  // What still blocks the current step, in plain words (shown when Continue is pressed).
+  function stepProblems() {
+    const out = [];
+    if (step === 1) {
+      if (!form.propertyCategory || !form.propertyType) out.push("Choose the property type.");
+    } else if (step === 2) {
+      if (!form.price) out.push("Enter the price.");
+      if (form.listingMode === "for_sale" && !form.sizeM2) out.push("Enter the size in m².");
+      if (form.propertyCategory !== "land") {
+        if (!form.bedrooms) out.push("Choose the number of bedrooms.");
+        if (form.bathrooms === "") out.push("Choose the number of bathrooms.");
+      }
+      if (!form.locationArea) out.push("Choose the sub-city.");
+      if (!images.length) out.push("Add at least one photo.");
+    } else if (step === 3) {
+      const email = String(form.contactEmail || "").trim();
+      const phone = String(form.contactPhone || "").trim();
+      if (!form.availableFrom) out.push("Choose the date it is available from.");
+      if (!String(form.contactName || "").trim()) out.push("Enter a contact name.");
+      if (email && !isValidEmail(email)) out.push("The email address is not complete (e.g. name@example.com). Correct it or leave it empty.");
+      if (!email && phone.length < 6) {
+        out.push(phone ? "The phone number is too short (at least 6 digits)." : "Enter an email address or a phone number.");
+      }
+      if (!isInAddisBounds(form.latitude, form.longitude)) out.push("Set the map pin on the property's location in Addis Ababa.");
+    } else if (!form.title) {
+      out.push("Choose or write a title.");
+    }
+    return out;
   }
 
   function validateCurrentStep() {
@@ -656,11 +696,30 @@ function ListYourPropertyForm() {
                   </label>
                   <label className={fieldLabel}>
                     <span className={labelText}>Contact email</span>
-                    <Input type="email" value={form.contactEmail} onChange={(e) => setField("contactEmail", e.target.value)} />
+                    <Input
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      value={form.contactEmail}
+                      onChange={(e) => setField("contactEmail", e.target.value)}
+                      aria-invalid={Boolean(String(form.contactEmail || "").trim()) && !isValidEmail(form.contactEmail)}
+                    />
+                    {String(form.contactEmail || "").trim().length > 3 && !isValidEmail(form.contactEmail) ? (
+                      <span className="text-xs text-destructive">Please enter a full email address, e.g. name@example.com</span>
+                    ) : null}
                   </label>
                   <label className={fieldLabel}>
                     <span className={labelText}>Contact phone</span>
-                    <Input value={form.contactPhone} onChange={(e) => setField("contactPhone", e.target.value)} />
+                    <Input
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                      value={form.contactPhone}
+                      onChange={(e) => setField("contactPhone", e.target.value)}
+                    />
+                    {String(form.contactPhone || "").trim() && String(form.contactPhone || "").trim().length < 6 ? (
+                      <span className="text-xs text-destructive">Phone number is too short (at least 6 digits).</span>
+                    ) : null}
                   </label>
                   <p className="col-span-full text-xs text-muted">Email or phone is required. One of the two is enough.</p>
                   <fieldset className="col-span-full rounded-lg border border-line p-4">
@@ -806,6 +865,16 @@ function ListYourPropertyForm() {
               </div>
             ) : null}
 
+            {stepHints.length ? (
+              <div id="listing-step-hints" role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+                <p className="font-semibold">To continue, please check:</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {stepHints.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
             {success ? <p className="text-sm text-success">{success}</p> : null}
 
@@ -815,8 +884,18 @@ function ListYourPropertyForm() {
               </Button>
               {step < steps.length ? (
                 <ListingContinueButton
-                  disabled={!validateCurrentStep() || submitting}
+                  disabled={submitting}
+                  className={!validateCurrentStep() ? "opacity-60" : undefined}
                   onClick={() => {
+                    const problems = stepProblems();
+                    if (problems.length) {
+                      setStepHints(problems);
+                      window.requestAnimationFrame(() =>
+                        document.getElementById("listing-step-hints")?.scrollIntoView({ behavior: "smooth", block: "center" })
+                      );
+                      return;
+                    }
+                    setStepHints([]);
                     if (step === 3) loadTitleSuggestions();
                     setStep((s) => Math.min(steps.length, s + 1));
                   }}
