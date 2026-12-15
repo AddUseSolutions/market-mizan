@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { cleanTitle } from "../utils/cleanTitle";
 import { getListingRef } from "../utils/listingRef";
 import { buildContactFormWhatsAppMessage, buildWhatsAppUrl, getPropertyPageUrl } from "../utils/whatsapp";
-import { heuristicTriage, prependInquiryScore } from "../utils/inquiryScore";
 import api from "../api";
 import { useLanguage } from "../context/LanguageContext";
 import { useAuth } from "../context/AuthContext";
@@ -125,8 +124,8 @@ export default function PropertyContactForm({
       questions,
       serviceLabel
     });
-    const triage = heuristicTriage({ subject, body: `${waText}\n${questions}` });
-    const url = buildWhatsAppUrl(prependInquiryScore(waText, triage));
+    // The customer sends this text from their own phone: only their message, never internal scoring.
+    const url = buildWhatsAppUrl(waText);
     // Already sent through the form: only open WhatsApp, do not store the same enquiry again.
     if (saved) {
       setSubmitting(false);
