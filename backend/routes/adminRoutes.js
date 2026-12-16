@@ -72,6 +72,16 @@ router.post("/submissions/:id/publish", publishSubmission);
 router.post("/submissions/:id/reject", rejectSubmission);
 router.post("/properties/:property_id/verify", verifyProperty);
 router.post("/properties/:property_id/deactivate", deactivateProperty);
+router.patch("/properties/:property_id", async (req, res, next) => {
+  try {
+    const { applyAdminEdit } = require("../utils/adminPropertyEdit");
+    const result = await applyAdminEdit(req.params.property_id, req.body || {});
+    res.json({ ok: true, ...result });
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ message: e.message });
+    next(e);
+  }
+});
 router.get("/neighborhoods", getNeighborhoodStats);
 router.post("/maintenance", runMaintenance);
 router.post("/reset-crawled-for-rescrape", resetCrawledForRescrape);
