@@ -372,11 +372,12 @@ function PropertyDetailPage() {
           <header className="mb-8">
             <div className="flex min-w-0 flex-wrap items-start gap-3">
               {ed.editing ? (
-                <InlineInput
+                <InlineTextarea
                   ed={ed}
                   field="title"
+                  rows={2}
                   aria-label="Listing title"
-                  className="min-w-0 flex-1 text-2xl font-bold text-brand-deep sm:text-3xl lg:text-4xl"
+                  className="min-w-0 flex-1 resize-none text-2xl font-bold leading-tight text-brand-deep sm:text-3xl lg:text-4xl"
                 />
               ) : (
                 <h1 className="min-w-0 break-words text-2xl font-bold text-brand-deep sm:text-3xl lg:text-4xl">
