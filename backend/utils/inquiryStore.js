@@ -2,6 +2,7 @@ const { query, dialect } = require("../db/connection");
 const { classifyInquiry } = require("./inquiryTriage");
 const { chatCompletion } = require("./openaiHelper");
 const { sendMail, resolveTeamInbox, PUBLIC_MAILBOX } = require("./mail");
+const { shouldSendAck, buildAckReply, cooldownDays } = require("./ackReply");
 
 async function ensureMailTriageSchema() {
   if (dialect === "postgres") {
@@ -141,6 +142,36 @@ async function maybeAutoReply(row) {
   return Boolean(sent.ok);
 }
 
+async function senderRecentlyAcked(email, excludeId) {
+  const since = new Date(Date.now() - cooldownDays() * 24 * 60 * 60 * 1000);
+  const [rows] = await query(
+    "SELECT id FROM mail_triage WHERE LOWER(from_email) = LOWER(?) AND auto_replied = TRUE AND created_at > ? AND id <> ? LIMIT 1",
+    [email, since, excludeId || 0]
+  );
+  return Boolean(rows?.length);
+}
+
+async function maybeSendAck(row) {
+  if (!shouldSendAck(row)) return false;
+  try {
+    if (await senderRecentlyAcked(row.from_email, row.id)) return false;
+    const reply = buildAckReply(row);
+    const sent = await sendMail({
+      to: row.from_email,
+      from: process.env.MAIL_FROM || `Market Mizan <${PUBLIC_MAILBOX}>`,
+      subject: reply.subject,
+      text: reply.text,
+      html: reply.html,
+      headers: { "Auto-Submitted": "auto-replied", "X-Mizan-Notification": "ack-reply", Precedence: "auto_reply" }
+    });
+    if (!sent.ok) console.warn("Ack reply failed:", sent.reason);
+    return Boolean(sent.ok);
+  } catch (error) {
+    console.warn("Ack reply error:", error?.message || error);
+    return false;
+  }
+}
+
 async function recordInquiry(input) {
   const externalId = String(input.externalId || "").slice(0, 255);
   if (externalId) {
@@ -196,7 +227,7 @@ async function recordInquiry(input) {
   const id = dialect === "postgres" ? inserted?.[0]?.id : inserted?.insertId;
   row.id = id;
   const whatsappSent = await notifyTeam(row);
-  const autoReplied = await maybeAutoReply(row);
+  const autoReplied = (await maybeAutoReply(row)) || (await maybeSendAck(row));
   if (id && (whatsappSent || autoReplied)) {
     await query("UPDATE mail_triage SET whatsapp_sent = ?, auto_replied = ? WHERE id = ?", [
       whatsappSent,

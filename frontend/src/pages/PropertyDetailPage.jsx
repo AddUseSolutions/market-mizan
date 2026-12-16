@@ -9,7 +9,15 @@ import PropertyPricingSidebar from "../components/PropertyPricingSidebar";
 import PropertyFeatureCards from "../components/PropertyFeatureCards";
 import PropertyContactForm from "../components/PropertyContactForm";
 import { useRegistration } from "../phase1/RegistrationContext";
-import BrokerListingEditPanel from "../components/BrokerListingEditPanel";
+import {
+  useListingEditor,
+  InlineInput,
+  InlineTextarea,
+  InlinePriceCard,
+  InlineFactCards,
+  InlineEditBar,
+  InlineEditEntry
+} from "../components/ListingInlineEditor";
 import ListingRemovalForm from "../components/ListingRemovalForm";
 import SeoHead, { SITE_URL } from "../components/SeoHead";
 import CompareAddButton from "../components/CompareAddButton";
@@ -133,6 +141,7 @@ function PropertyDetailPage() {
   const trackedViewRef = useRef(null);
 
   const isAdmin = isAdminUser(user);
+  const ed = useListingEditor(property, { isAdmin, onSaved: reloadProperty });
 
   async function deactivateListing() {
     if (!property?.property_id || deactivating) return;
@@ -362,9 +371,18 @@ function PropertyDetailPage() {
 
           <header className="mb-8">
             <div className="flex min-w-0 flex-wrap items-start gap-3">
-              <h1 className="min-w-0 break-words text-2xl font-bold text-brand-deep sm:text-3xl lg:text-4xl">
-                {pageTitle}
-              </h1>
+              {ed.editing ? (
+                <InlineInput
+                  ed={ed}
+                  field="title"
+                  aria-label="Listing title"
+                  className="min-w-0 flex-1 text-2xl font-bold text-brand-deep sm:text-3xl lg:text-4xl"
+                />
+              ) : (
+                <h1 className="min-w-0 break-words text-2xl font-bold text-brand-deep sm:text-3xl lg:text-4xl">
+                  {pageTitle}
+                </h1>
+              )}
               {verified ? (
                 <Badge className="bg-verified text-white">✔ {t("verified")}</Badge>
               ) : null}
@@ -396,15 +414,19 @@ function PropertyDetailPage() {
               />
             </div>
             <div className="mx-auto flex w-full min-w-0 max-w-full flex-col gap-3 lg:col-start-2 lg:mx-0">
-            <PropertyPricingSidebar
-              className="w-full min-w-0"
-              property={property}
-              objectTypeLabel={objectTypeLabel}
-              onContact={() => openContact()}
-              isAdmin={isAdmin}
-              t={t}
-            />
-            <BrokerListingEditPanel property={property} onSaved={reloadProperty} />
+            {ed.editing ? (
+              <InlinePriceCard ed={ed} />
+            ) : (
+              <PropertyPricingSidebar
+                className="w-full min-w-0"
+                property={property}
+                objectTypeLabel={objectTypeLabel}
+                onContact={() => openContact()}
+                isAdmin={isAdmin}
+                t={t}
+              />
+            )}
+            <InlineEditEntry ed={ed} />
             <CompareAddButton property={property} />
             </div>
           </div>
@@ -430,7 +452,11 @@ function PropertyDetailPage() {
             </div>
           ) : null}
 
-          <PropertyFeatureCards items={featureItems} className="mt-8" />
+          {ed.editing ? (
+            <InlineFactCards ed={ed} className="mt-8" />
+          ) : (
+            <PropertyFeatureCards items={featureItems} className="mt-8" />
+          )}
 
           {isAdmin ? <HmloLearnMore property={property} /> : null}
 
@@ -450,7 +476,9 @@ function PropertyDetailPage() {
 
           <div className="mt-8 grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0">
-              {displayDescription ? (
+              {ed.editing ? (
+                <InlineTextarea ed={ed} field="description" rows={10} aria-label="Description" placeholder="Describe the property…" />
+              ) : displayDescription ? (
                 <p className="leading-relaxed text-text">{displayDescription}</p>
               ) : (
                 <p className="text-muted">{t("detailNoDescription")}</p>
@@ -462,7 +490,13 @@ function PropertyDetailPage() {
                 </aside>
               ) : null}
               <h2 className="mt-8 text-xl font-semibold text-heading">{t("detailFeatures")}</h2>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {ed.editing && ed.allowed("features") ? (
+                <div className="mt-3">
+                  <InlineTextarea ed={ed} field="features" rows={5} aria-label="Features, one per line" placeholder={"One per line, e.g.\nParking\nGenerator"} />
+                  <p className="mt-1 text-xs text-muted">One feature per line.</p>
+                </div>
+              ) : null}
+              <div className={cn("mt-3 grid gap-2 sm:grid-cols-2", ed.editing && ed.allowed("features") && "hidden")}>
                 {(Array.isArray(property.features) ? property.features : []).length ? (
                   (Array.isArray(property.features) ? property.features : []).map((f) => (
                     <div key={f} className="flex items-center gap-2 text-sm">
@@ -482,10 +516,21 @@ function PropertyDetailPage() {
                 <SpecRow label={t("listingReference")} value={getListingRef(property)} />
                 {isAdmin ? <SpecRow label={t("detailPropertyId")} value={property.property_id} /> : null}
                 {isAdmin ? <SpecRow label={t("detailListingUpdatedSource")} value={property.source_listing_updated} /> : null}
-                <SpecRow label={t("detailFloor")} value={property.floor} />
-                <SpecRow label={t("detailGarageSpaces")} value={property.garage} />
-                <SpecRow label={t("detailArea")} value={property.location_area?.trim() || property.canonical_area?.trim()} />
-                <SpecRow label={t("detailDistrict")} value={property.location_district} />
+                {ed.editing && ed.allowed("floor") ? (
+                  <>
+                    <SpecRow label={t("detailFloor")} value={<InlineInput ed={ed} field="floor" type="number" min="0" className="w-24 text-right" />} />
+                    <SpecRow label={t("detailGarageSpaces")} value={<InlineInput ed={ed} field="garage" type="number" min="0" className="w-24 text-right" />} />
+                    <SpecRow label={t("detailArea")} value={ed.draft.locationArea || "—"} />
+                    <SpecRow label={t("detailDistrict")} value={<InlineInput ed={ed} field="locationDistrict" className="w-40 text-right" />} />
+                  </>
+                ) : (
+                  <>
+                    <SpecRow label={t("detailFloor")} value={property.floor} />
+                    <SpecRow label={t("detailGarageSpaces")} value={property.garage} />
+                    <SpecRow label={t("detailArea")} value={property.location_area?.trim() || property.canonical_area?.trim()} />
+                    <SpecRow label={t("detailDistrict")} value={property.location_district} />
+                  </>
+                )}
                 <SpecRow label={t("detailCity")} value={property.location_city || "Addis Ababa"} />
               </div>
             </aside>
@@ -576,6 +621,12 @@ function PropertyDetailPage() {
               </div>
             </div>
           ) : null}
+          <InlineEditBar
+            ed={ed}
+            listingRef={getListingRef(property)}
+            scraped={Boolean(property.is_scraped) && property.listing_origin !== "verified"}
+          />
+          {ed.editing ? <div className="h-24" aria-hidden /> : null}
         </Container>
       </Section>
     </main>
