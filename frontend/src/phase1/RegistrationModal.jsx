@@ -69,7 +69,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
     [role, verifiedPhone]
   );
 
-  const triggerText = t(`p1_trigger_${["contact", "save", "alerts", "list"].includes(reason) ? reason : "generic"}`);
+  const triggerText = t(`p1_trigger_${["contact", "save", "alerts", "list", "browse"].includes(reason) ? reason : "generic"}`);
 
   // Message for errors without a step-specific text: say what happened when we know it.
   function fallbackMessage(e) {
@@ -246,6 +246,16 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
       {step === "trigger" ? (
         <div>
           <p className="text-base text-text">{triggerText}</p>
+          {reason === "browse" ? (
+            <ul className="mt-4 space-y-2 text-sm text-text" data-testid="guest-benefits">
+              {["p1_benefit_alerts", "p1_benefit_compare", "p1_benefit_contact", "p1_benefit_save"].map((k) => (
+                <li key={k} className="flex items-start gap-2">
+                  <span aria-hidden className="mt-0.5 font-bold text-primary">✓</span>
+                  <span>{t(k)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
             <Button size="lg" className="flex-1" onClick={() => setStep("role")}>
               {t("p1_continue")}
@@ -262,6 +272,11 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
               {t("p1_have_account")}
             </Button>
           </div>
+          {reason === "browse" ? (
+            <button type="button" className="mt-4 w-full text-center text-sm text-muted underline" onClick={onCancel}>
+              {t("p1_keep_browsing")}
+            </button>
+          ) : null}
         </div>
       ) : null}
 

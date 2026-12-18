@@ -55,13 +55,16 @@ export function Choice({ options, value, onChange, multi = false, render, classN
   );
 }
 
-export function NumberPair({ min, max, onMin, onMax, errorMin, errorMax, placeholderMin, placeholderMax, step }) {
+export function NumberPair({ min, max, onMin, onMax, errorMin, errorMax, placeholderMin, placeholderMax, labelMin, labelMax, step }) {
   const { t } = useLanguage();
+  const liveMaxErr =
+    min !== "" && min != null && max !== "" && max != null && Number.isFinite(Number(min)) && Number(max) < Number(min);
   const input =
     "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
   return (
     <div className="grid grid-cols-2 gap-2">
-      <div>
+      <label className="block">
+        <span className="mb-1 block text-xs font-semibold text-muted">{labelMin || t("p1_from_min")}</span>
         <input
           type="number"
           inputMode="numeric"
@@ -69,26 +72,29 @@ export function NumberPair({ min, max, onMin, onMax, errorMin, errorMax, placeho
           step={step}
           className={cn(input, errorMin && "border-destructive")}
           placeholder={placeholderMin || t("p1_min")}
-          aria-label={placeholderMin || t("p1_min")}
+          aria-label={labelMin || t("p1_from_min")}
           value={min ?? ""}
           onChange={(e) => onMin(e.target.value)}
         />
         {errorMin ? <span className="text-xs text-destructive">{t(errorKey(errorMin))}</span> : null}
-      </div>
-      <div>
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-xs font-semibold text-muted">{labelMax || t("p1_to_max")}</span>
         <input
           type="number"
           inputMode="numeric"
           min="0"
           step={step}
-          className={cn(input, errorMax && "border-destructive")}
+          className={cn(input, (errorMax || liveMaxErr) && "border-destructive")}
           placeholder={placeholderMax || t("p1_max")}
-          aria-label={placeholderMax || t("p1_max")}
+          aria-label={labelMax || t("p1_to_max")}
           value={max ?? ""}
           onChange={(e) => onMax(e.target.value)}
         />
-        {errorMax ? <span className="text-xs text-destructive">{t(errorKey(errorMax))}</span> : null}
-      </div>
+        {errorMax || liveMaxErr ? (
+          <span className="text-xs text-destructive">{t(errorKey(errorMax || "max_lt_min"))}</span>
+        ) : null}
+      </label>
     </div>
   );
 }

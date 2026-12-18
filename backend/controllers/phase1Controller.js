@@ -267,7 +267,7 @@ exports.register = async (req, res) => {
       email || null,
       LEGACY_ROLE_FOR[roles[0]],
       first.slice(0, 100),
-      rest.join(" ").slice(0, 100) || null,
+      rest.join(" ").slice(0, 100) || "",
       phone,
       phone,
       fullName,
@@ -379,7 +379,7 @@ exports.updateMe = async (req, res) => {
     else {
       updates.push("full_name = ?", "first_name = ?", "last_name = ?");
       const [f, ...r] = name.split(" ");
-      params.push(name, f.slice(0, 100), r.join(" ").slice(0, 100) || null);
+      params.push(name, f.slice(0, 100), r.join(" ").slice(0, 100) || "");
     }
   }
   if (req.body?.email !== undefined) {
@@ -531,3 +531,44 @@ exports.deleteSearchProfile = async (req, res) => {
 
 // exported for tests
 exports._internal = { validateSearchProfile, roleProfileComplete, completion, readRoles };
+
+// ---------- staff: alert requests (who wants matching listings, how, for what) ----------
+exports.adminAlertRequests = async (req, res) => {
+  const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 1000);
+  const [rows] = await query(
+    `WITH latest AS (
+       SELECT DISTINCT ON (user_id, consent_type) user_id, consent_type, granted
+       FROM consent_log ORDER BY user_id, consent_type, created_at DESC
+     )
+     SELECT u.id, u.full_name, u.phone_e164, u.email, u.language, u.created_at,
+            COALESCE((SELECT array_agg(m.role ORDER BY m.created_at) FROM user_role_memberships m WHERE m.user_id = u.id), '{}') AS roles,
+            COALESCE((SELECT array_agg(REPLACE(l.consent_type, 'channel_', '')) FROM latest l
+                      WHERE l.user_id = u.id AND l.granted AND l.consent_type LIKE 'channel\\_%'), '{}') AS channels,
+            COALESCE((SELECT l.granted FROM latest l WHERE l.user_id = u.id AND l.consent_type = 'marketing'), FALSE) AS marketing,
+            COALESCE((SELECT json_agg(json_build_object(
+                'mode', s.mode, 'types', s.property_types, 'areas', s.areas,
+                'bedroomsMin', s.bedrooms_min, 'bedroomsMax', s.bedrooms_max,
+                'budgetMin', s.budget_min, 'budgetMax', s.budget_max, 'currency', s.currency,
+                'timing', s.timing, 'furnishing', s.furnishing, 'paused', s.is_paused, 'updatedAt', s.updated_at)
+                ORDER BY s.updated_at DESC)
+              FROM search_profiles s WHERE s.user_id = u.id), '[]'::json) AS searches
+     FROM users u
+     WHERE u.phone_verified_at IS NOT NULL
+     ORDER BY u.created_at DESC
+     LIMIT ?`,
+    [limit]
+  );
+  const withChannel = rows.filter((r) => (r.channels || []).length);
+  res.json({
+    totals: {
+      registered: rows.length,
+      withAlertChannel: withChannel.length,
+      withSearch: rows.filter((r) => (r.searches || []).length).length,
+      byChannel: ["telegram", "whatsapp", "sms", "email"].reduce((acc, ch) => {
+        acc[ch] = rows.filter((r) => (r.channels || []).includes(ch)).length;
+        return acc;
+      }, {})
+    },
+    users: rows
+  });
+};

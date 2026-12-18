@@ -1,7 +1,7 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
 const c = require("../controllers/phase1Controller");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, requireAdmin } = require("../middleware/auth");
 
 const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -27,6 +27,7 @@ router.post("/otp/verify", otpVerifyLimiter, wrap(c.verifyOtp));
 router.post("/register", registerLimiter, wrap(c.register));
 
 router.get("/me", requireAuth, wrap(c.me));
+router.get("/admin/alert-requests", requireAuth, requireAdmin, wrap(c.adminAlertRequests));
 router.patch("/me", requireAuth, wrap(c.updateMe));
 router.put("/me/roles/:role", requireAuth, wrap(c.upsertRole));
 router.post("/me/consents", requireAuth, wrap(c.setConsent));
