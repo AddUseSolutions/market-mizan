@@ -101,7 +101,7 @@ function stripLocationFromSummary(text) {
 
 async function suggestDescription(facts) {
   const text = await chatCompletion(
-    "Write a factual property summary for Market Mizan (max 120 words). Only hard facts: rooms, size, furnishing, condition. Do not mention street, house number, woreda, kebele, sub-city, or city. No copied marketing text. English.",
+    "Write a factual property summary for Mizan (max 120 words). Only hard facts: rooms, size, furnishing, condition. Do not mention street, house number, woreda, kebele, sub-city, or city. No copied marketing text. English.",
     JSON.stringify(facts),
     350
   );

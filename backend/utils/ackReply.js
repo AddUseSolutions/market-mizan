@@ -39,10 +39,10 @@ function buildAckReply(row = {}) {
     "",
     "Once we have this information, a member of our team will review your request and get back to you promptly.",
     "",
-    "Thank you for your patience and for choosing Market Mizan.",
+    "Thank you for your patience and for choosing Mizan.",
     "",
     "Best regards,",
-    "MIZAN",
+    "Mizan",
     "",
     `Like and follow: ${LINKEDIN_URL}`
   ].join("\n");
@@ -57,13 +57,13 @@ function buildAckReply(row = {}) {
 <li>A detailed description of your question or specific requirements.</li>
 </ul>
 <p>Once we have this information, a member of our team will review your request and get back to you promptly.</p>
-<p>Thank you for your patience and for choosing Market Mizan.</p>
-<p>Best regards,<br>MIZAN</p>
-<p>Like and follow: <a href="${esc(LINKEDIN_URL)}">Market Mizan on LinkedIn</a></p>
+<p>Thank you for your patience and for choosing Mizan.</p>
+<p>Best regards,<br>Mizan</p>
+<p>Like and follow: <a href="${esc(LINKEDIN_URL)}">Mizan on LinkedIn</a></p>
 </div>`;
 
   return {
-    subject: subject ? `Re: ${subject.replace(/^(re:\s*)+/i, "")}`.slice(0, 250) : "We received your message — Market Mizan",
+    subject: subject ? `Re: ${subject.replace(/^(re:\s*)+/i, "")}`.slice(0, 250) : "We received your message — Mizan",
     text,
     html
   };

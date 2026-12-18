@@ -32,7 +32,8 @@ import {
   isRentalListing,
   isVerifiedListing
 } from "../utils/pricing";
-import { isFurnished } from "../utils/furnished";
+import { furnishedState } from "../utils/furnished";
+import { isStaleListing, staleMonthLabel } from "../utils/freshness";
 import { isAdminUser } from "../utils/roles";
 import { cleanTitle, locationKickerParts } from "../utils/cleanTitle";
 import { localizeListingTitle } from "../utils/localizeListingTitle";
@@ -88,13 +89,15 @@ function formatHistoryPrice(h) {
 }
 
 function displayCount(value) {
+  if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0 || n > 30) return "—";
+  if (!Number.isFinite(n) || n < 0 || n > 30) return null;
   return String(Math.round(n));
 }
 
-function SpecRow({ label, value, empty = "—" }) {
+function SpecRow({ label, value, empty = null }) {
   const display = value === null || value === undefined || value === "" ? empty : value;
+  if (display === null) return null;
   return (
     <div className="flex justify-between gap-4 border-b border-line py-2.5 text-sm last:border-0">
       <div className="text-muted">{label}</div>
@@ -263,7 +266,7 @@ function PropertyDetailPage() {
         </h1>
         <p className="mt-2 text-muted">
           {loadState === "missing"
-            ? "It may have been removed. Browse similar homes on Market Mizan."
+            ? "It may have been removed. Browse similar homes on Mizan."
             : "Please try again in a moment."}
         </p>
         <Link className="mt-6 inline-block text-sm font-medium text-primary hover:underline" to="/">
@@ -298,16 +301,20 @@ function PropertyDetailPage() {
   const featureItems = [
     { value: displayCount(property.bedrooms), label: t("bedrooms"), icon: IconBed },
     { value: displayCount(property.bathrooms), label: t("baths"), icon: IconBath },
-    { value: livingArea ?? "—", label: t("livingArea"), icon: IconRuler },
+    { value: livingArea ?? null, label: t("livingArea"), icon: IconRuler },
     {
-      value: property.land_area_m2 != null
+      value: Number(property.land_area_m2) > 0
         ? `${Math.round(Number(property.land_area_m2)).toLocaleString("en-US")} m²`
-        : "—",
+        : null,
       label: t("detailLandArea"),
       icon: IconMap,
     },
-    { value: isFurnished(property) ? t("furnishedYes") : t("furnishedNo"), label: t("furnishedLabel"), icon: IconArmchair },
-  ];
+    {
+      value: furnishedState(property) == null ? null : furnishedState(property) ? t("furnishedYes") : t("furnishedNo"),
+      label: t("furnishedLabel"),
+      icon: IconArmchair
+    },
+  ].filter((item) => item.value != null && item.value !== "");
 
   return (
     <main
@@ -320,7 +327,7 @@ function PropertyDetailPage() {
         description={
           displayDescription
             ? String(displayDescription).replace(/\s+/g, " ").trim().slice(0, 160)
-            : `${pageTitle} — listing on Market Mizan (mmizan.com), Addis Ababa real estate.`
+            : `${pageTitle} — listing on Mizan (mmizan.com), Addis Ababa real estate.`
         }
         path={`/property/${encodeURIComponent(property.property_id)}`}
         image={
@@ -449,6 +456,11 @@ function PropertyDetailPage() {
             </div>
           ) : null}
 
+          {isStaleListing(property) ? (
+            <p className="mt-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+              {t("staleNotice", { month: staleMonthLabel(property) })}
+            </p>
+          ) : null}
           {ed.editing ? (
             <InlineFactCards ed={ed} className="mt-8" />
           ) : (

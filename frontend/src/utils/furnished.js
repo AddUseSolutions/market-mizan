@@ -2,7 +2,8 @@
  * Prefer clear copy about furnishings over a weak boolean / chip.
  * Matches backend listingFacts.resolveFurnished for JP edge cases.
  */
-export function isFurnished(property) {
+/** true / false when the listing says so, null when unknown. */
+export function furnishedState(property) {
   const title = String(property?.title || "").toLowerCase();
   const desc = `${property?.description || ""} ${property?.description_original || ""}`.toLowerCase();
 
@@ -29,9 +30,15 @@ export function isFurnished(property) {
     }
   }
 
-  return false;
+  return null;
+}
+
+export function isFurnished(property) {
+  return furnishedState(property) === true;
 }
 
 export function formatFurnishedStatus(property, t) {
-  return isFurnished(property) ? t("furnishedYes") : t("furnishedNo");
+  const state = furnishedState(property);
+  if (state == null) return null;
+  return state ? t("furnishedYes") : t("furnishedNo");
 }

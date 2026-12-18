@@ -86,7 +86,7 @@ export default function CardImageCarousel({ images, emptyLabel = "No photo", fit
     >
       <img
         key={current}
-        src={mediaVariant(current, "sm")}
+        src={mediaVariant(current, "xs")}
         alt=""
         width={720}
         height={540}

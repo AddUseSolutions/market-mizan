@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Container, Section } from "../components/ui";
+import SeoHead from "../components/SeoHead";
 import { IconArrowRight } from "../components/icons/HeroIcons";
 import { advisorSection } from "../content/advisor";
 
@@ -10,6 +11,7 @@ export default function AdvisorSectionPage() {
 
   return (
     <main className="bg-bg">
+      <SeoHead title={`${section.title} — Advisor — Mizan`} description={section.lead} path={`/insights/${section.slug}`} noIndex />
       <Section className="pb-4 pt-10 sm:pt-14">
         <Container>
           <p className="text-sm text-muted">

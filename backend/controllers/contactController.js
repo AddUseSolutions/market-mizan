@@ -106,12 +106,12 @@ async function postContact(req, res, next) {
     }
     const utmJson = Object.keys(utm).length ? JSON.stringify(utm) : null;
 
-    const subject = `[Market Mizan] Inquiry${listingRef ? ` ${listingRef}` : ""}${
+    const subject = `[Mizan] Inquiry${listingRef ? ` ${listingRef}` : ""}${
       ptitle ? `: ${ptitle}` : pid && !listingRef ? ` (#${pid})` : ""
     }${formSubject ? ` — ${formSubject}` : ""}`;
 
     const textLines = [
-      "New contact request via Market Mizan",
+      "New contact request via Mizan",
       "",
       `Listing: ${ptitle || "—"}`,
       `Reference: ${listingRef || "—"}`,
@@ -149,7 +149,7 @@ async function postContact(req, res, next) {
     const from =
       process.env.MAIL_FROM ||
       process.env.SMTP_USER ||
-      `Market Mizan <${PUBLIC_MAILBOX}>`;
+      `Mizan <${PUBLIC_MAILBOX}>`;
 
     const leadType =
       typeof req.body?.leadType === "string" && req.body.leadType.trim()

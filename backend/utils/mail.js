@@ -30,7 +30,7 @@ async function sendMail({ to, subject, text, html, from: fromOverride, replyTo, 
   const from =
     fromOverride ||
     process.env.MAIL_FROM ||
-    (process.env.SMTP_USER ? `Market Mizan <${process.env.SMTP_USER}>` : `Market Mizan <${PUBLIC_MAILBOX}>`);
+    (process.env.SMTP_USER ? `Mizan <${process.env.SMTP_USER}>` : `Mizan <${PUBLIC_MAILBOX}>`);
   try {
     await transporter.sendMail({ from, to, subject, text, html, ...(replyTo ? { replyTo } : {}), ...(headers ? { headers } : {}) });
     return { ok: true };

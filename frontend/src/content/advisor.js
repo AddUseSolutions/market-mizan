@@ -24,7 +24,7 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Filter, then shortlist what you can visit",
-            text: "On Market Mizan open Rent, choose the sub-city, and keep homes you can see in daylight. Furnished stock aimed at embassies and NGOs costs more per square metre — that is a choice, not a bargain."
+            text: "On Mizan open Rent, choose the sub-city, and keep homes you can see in daylight. Furnished stock aimed at embassies and NGOs costs more per square metre — that is a choice, not a bargain."
           }
         ],
         to: "/?listing_mode=for_rent",
@@ -97,7 +97,7 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Keep the papers and the listing reference",
-            text: "Keep the signed lease, the inventory, and the Market Mizan listing reference. That reference is how you reach us about that home later."
+            text: "Keep the signed lease, the inventory, and the Mizan listing reference. That reference is how you reach us about that home later."
           }
         ],
         to: "/?listing_mode=for_rent",
@@ -160,11 +160,11 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Bring a lawyer early",
-            text: "A local lawyer who knows Addis title practice should read the papers before you transfer money. Market Mizan shows the market. The lawyer protects the deal."
+            text: "A local lawyer who knows Addis title practice should read the papers before you transfer money. Mizan shows the market. The lawyer protects the deal."
           }
         ],
         to: "/contact",
-        cta: "Ask Market Mizan"
+        cta: "Ask Mizan"
       },
       {
         slug: "the-building-not-the-land",
@@ -223,7 +223,7 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Learn the city before the deposit",
-            text: "Rush hour between Bole, CMC, Kazanchis, and Old Airport changes which sub-city feels right. Use the map, then compare asking prices on Market Mizan."
+            text: "Rush hour between Bole, CMC, Kazanchis, and Old Airport changes which sub-city feels right. Use the map, then compare asking prices on Mizan."
           },
           {
             title: "Keep a cash buffer",
@@ -284,7 +284,7 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Cross-check the building",
-            text: "If you found the home elsewhere, look for the same building on Market Mizan and keep the listing reference."
+            text: "If you found the home elsewhere, look for the same building on Mizan and keep the listing reference."
           }
         ],
         related: [
@@ -311,7 +311,7 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Ask the employer",
-            text: "Many organisations already have a housing contact or a compound. Use that list, then check the same homes on Market Mizan against the index."
+            text: "Many organisations already have a housing contact or a compound. Use that list, then check the same homes on Mizan against the index."
           }
         ],
         related: [
@@ -392,7 +392,7 @@ export const ADVISOR_SECTIONS = [
           { section: "moving", article: "money-and-papers", label: "Money and papers" }
         ],
         to: "/contact",
-        cta: "Ask Market Mizan"
+        cta: "Ask Mizan"
       },
       {
         slug: "banks-phones-and-money",
@@ -415,7 +415,7 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Keep a buffer for the first month",
-            text: "Advance rent, deposit, agent fee, and a short hotel stay can stack. Cross-check asking prices on Market Mizan so the buffer matches the sub-city."
+            text: "Advance rent, deposit, agent fee, and a short hotel stay can stack. Cross-check asking prices on Mizan so the buffer matches the sub-city."
           }
         ],
         related: [
@@ -447,7 +447,7 @@ export const ADVISOR_SECTIONS = [
           },
           {
             title: "Budget daily services",
-            text: "Drivers, cleaners, and security fees are common add-ons. Put them next to rent when you compare two homes on Market Mizan."
+            text: "Drivers, cleaners, and security fees are common add-ons. Put them next to rent when you compare two homes on Mizan."
           }
         ],
         related: [
@@ -488,7 +488,7 @@ export const ADVISOR_SECTIONS = [
           }
         ],
         to: "/contact",
-        cta: "Ask Market Mizan"
+        cta: "Ask Mizan"
       }
     ]
   },
@@ -515,7 +515,7 @@ export const ADVISOR_SECTIONS = [
             text: "Banks ask for income, identity, and the property: price, size, and sub-city. Have those three before the first meeting."
           },
           {
-            title: "Market Mizan does not lend",
+            title: "Mizan does not lend",
             text: "We do not arrange the loan. We can introduce a financing contact once you have a home in mind."
           }
         ],
@@ -582,7 +582,7 @@ export const ADVISOR_SECTIONS = [
   {
     slug: "selling",
     title: "Selling",
-    lead: "How owners, agents, and developers put an Addis Ababa home on Market Mizan so buyers can trust it.",
+    lead: "How owners, agents, and developers put an Addis Ababa home on Mizan so buyers can trust it.",
     image: "/insights/listing.jpg",
     imageAlt: "Keys on a table for a property listing",
     articles: [

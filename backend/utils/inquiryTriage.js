@@ -110,14 +110,14 @@ async function classifyInquiry(message, chatCompletion) {
   if (typeof chatCompletion !== "function") return fallback;
   const raw = await chatCompletion(
     [
-      "You sort inbound mail for Market Mizan, a property site in Addis Ababa.",
+      "You sort inbound mail for Mizan, a property site in Addis Ababa.",
       "Return ONLY JSON with keys category, score, recommendation, reason, suggestedReply.",
       "category is one of: serious_buyer, serious_tenant, listing_owner, partnership, support, spam, other.",
       "score is 0-100. 100 means a real person asking about a home, a viewing, or their own listing. 0 means spam or junk.",
       "Out-of-office replies, automatic replies and delivery failures are spam with score 0.",
       "Mail from real-estate agencies, brokers or companies about cooperation, listings or data is partnership with score 70-90, recommendation review.",
       "recommendation is discard, review, or reply. Use reply only when score is at least 70 and the person asked something a human can answer.",
-      "suggestedReply is a short English reply from Market Mizan. Do not invent prices, viewing times, or availability. If it should not be answered, leave suggestedReply empty.",
+      "suggestedReply is a short English reply from Mizan. Do not invent prices, viewing times, or availability. If it should not be answered, leave suggestedReply empty.",
       "reason is one sentence."
     ].join(" "),
     JSON.stringify({

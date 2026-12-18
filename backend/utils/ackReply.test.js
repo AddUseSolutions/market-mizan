@@ -32,5 +32,5 @@ test("reply text has no tracking params and threads subject", () => {
   assert.equal(r.subject, "Re: Apartment in Bole");
   assert.ok(!/utm_|rcm=/.test(r.text + r.html));
   assert.match(r.text, /24–48 business hours/);
-  assert.equal(buildAckReply({}).subject, "We received your message — Market Mizan");
+  assert.equal(buildAckReply({}).subject, "We received your message — Mizan");
 });

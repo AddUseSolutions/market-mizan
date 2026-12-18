@@ -24,10 +24,13 @@ const MEDIA_URL_RE = /\/api\/media\/[a-f0-9]{32}$/;
 const RESIZING_CDN_RE = /^https:\/\/d21tw07c6rnmp0\.cloudfront\.net\/.+_t_w_\d+_h_\d+\.(avif|webp|jpe?g|png)$/i;
 const CDN_SM_BOX = "_t_w_720_h_540";
 
-/** Market Mizan uploads: "sm" is a 960 px card variant of the full-quality gallery image. */
+/** Mizan uploads: "sm" is a 960 px card variant of the full-quality gallery image. */
 export function mediaVariant(url, variant = "lg") {
   if (typeof url !== "string" || variant === "lg") return url;
   if (MEDIA_URL_RE.test(url)) return `${url}/${variant}`;
+  if (variant === "xs" && RESIZING_CDN_RE.test(url)) {
+    return url.replace(/_t_w_\d+_h_\d+(\.\w+)$/, "_t_w_400_h_300$1");
+  }
   if (variant === "sm" && RESIZING_CDN_RE.test(url)) {
     return url.replace(/_t_w_\d+_h_\d+(\.\w+)$/, `${CDN_SM_BOX}$1`);
   }
