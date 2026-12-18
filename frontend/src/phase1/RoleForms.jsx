@@ -9,6 +9,8 @@ import {
   SUBCITIES,
   LISTING_VOLUMES,
   AGENT_CHANNELS,
+  AGENT_FOCUS,
+  AGENT_PROPERTY_TYPES,
   SP_CATEGORIES
 } from "./options";
 
@@ -30,6 +32,8 @@ export function SeekerForm({ value, onChange, errors = {} }) {
       </Field>
       <Field group label={t("p1_seeker_bedrooms")}>
         <NumberPair
+          labelMin={t("p1_bedrooms_min")}
+          labelMax={t("p1_bedrooms_max")}
           min={v.bedroomsMin}
           max={v.bedroomsMax}
           onMin={set("bedroomsMin")}
@@ -49,6 +53,8 @@ export function SeekerForm({ value, onChange, errors = {} }) {
             errorMin={errors.budgetMin}
             errorMax={errors.budgetMax}
             step="100"
+            labelMin={t("p1_budget_min")}
+            labelMax={t("p1_budget_max")}
             placeholderMin={`${t("p1_min")}${v.mode === "rent" ? ` (${t("p1_budget_rent_note")})` : ""}`}
             placeholderMax={`${t("p1_max")}${v.mode === "rent" ? ` (${t("p1_budget_rent_note")})` : ""}`}
           />
@@ -164,6 +170,44 @@ export function AgentForm({ value, onChange }) {
       <Field group label={t("p1_agent_areas")}>
         <Choice multi options={SUBCITIES} value={value.areasServed} onChange={set("areasServed")} />
       </Field>
+      <Field group label={t("p1_agent_focus")}>
+        <Choice multi options={AGENT_FOCUS} value={value.focus} onChange={set("focus")} render={(o) => t(`p1_agent_focus_${o}`)} />
+      </Field>
+      <Field group label={t("p1_agent_types")}>
+        <Choice
+          multi
+          options={AGENT_PROPERTY_TYPES}
+          value={value.propertyTypes}
+          onChange={set("propertyTypes")}
+          render={(o) => t(`p1_agent_type_${o}`)}
+        />
+      </Field>
+      <Field group label={t("p1_agent_client_budget")} hint={t("p1_agent_client_budget_hint")}>
+        <div className="flex flex-col gap-2">
+          <Choice options={["ETB", "USD"]} value={value.budgetCurrency || "ETB"} onChange={set("budgetCurrency")} />
+          <NumberPair
+            min={value.clientBudgetMin ?? ""}
+            max={value.clientBudgetMax ?? ""}
+            onMin={set("clientBudgetMin")}
+            onMax={set("clientBudgetMax")}
+            step="1000"
+            labelMin={t("p1_budget_min")}
+            labelMax={t("p1_budget_max")}
+          />
+        </div>
+      </Field>
+      {(value.focus || []).includes("rent") || !(value.focus || []).length ? (
+        <Field group label={t("p1_agent_rental_duration")}>
+          <NumberPair
+            min={value.rentalMonthsMin ?? ""}
+            max={value.rentalMonthsMax ?? ""}
+            onMin={set("rentalMonthsMin")}
+            onMax={set("rentalMonthsMax")}
+            labelMin={t("p1_months_min")}
+            labelMax={t("p1_months_max")}
+          />
+        </Field>
+      ) : null}
       <Field group label={t("p1_agent_volume")}>
         <Choice options={LISTING_VOLUMES} value={value.listingVolume} onChange={set("listingVolume")} />
       </Field>

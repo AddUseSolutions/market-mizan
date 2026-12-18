@@ -4,6 +4,8 @@ import api from "../api";
 import { Container, Section, Card, CardContent, Input, Button } from "../components/ui";
 import SubmissionReviewCard from "../components/dashboard/SubmissionReviewCard";
 import AdminUsersWidget from "../components/dashboard/AdminUsersWidget";
+import AdminAlertRequestsWidget from "../components/dashboard/AdminAlertRequestsWidget";
+import { PHASE1 } from "../phase1/flag";
 
 function AdminPage() {
   const [searchParams] = useSearchParams();
@@ -116,6 +118,7 @@ function AdminPage() {
           ))}
         </ul>
 
+        {PHASE1 ? <AdminAlertRequestsWidget /> : null}
         <AdminUsersWidget />
 
         <h2 className="mt-10 text-xl font-semibold text-heading">Quick verify crawled listing</h2>

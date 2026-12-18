@@ -3,6 +3,26 @@ import { useAuth } from "../context/AuthContext";
 import { PHASE1, captureSignupSource } from "./flag";
 import RegistrationModal from "./RegistrationModal";
 
+const GUEST_SECONDS = Number(import.meta.env.VITE_P1_GUEST_SECONDS ?? 120);
+const GUEST_SNOOZE_MIN = Number(import.meta.env.VITE_P1_GUEST_SNOOZE_MIN ?? 10);
+const GUEST_KEY = "mmizan_guest_browse";
+
+function readGuest() {
+  try {
+    return JSON.parse(localStorage.getItem(GUEST_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeGuest(v) {
+  try {
+    localStorage.setItem(GUEST_KEY, JSON.stringify(v));
+  } catch {
+    /* private mode */
+  }
+}
+
 const RegistrationContext = createContext({
   requireAccount: async () => true,
   openLogin: () => {}
@@ -21,6 +41,32 @@ export function RegistrationProvider({ children }) {
   useEffect(() => {
     if (PHASE1) captureSignupSource();
   }, []);
+
+  // Guest browsing: after GUEST_SECONDS of visible browsing, invite to sign up once,
+  // then again after the snooze. Counted per device (localStorage), no personal data.
+  const requestRef = useRef(null);
+  requestRef.current = request;
+  useEffect(() => {
+    if (!PHASE1 || isAuthenticated || GUEST_SECONDS <= 0) return undefined;
+    const tick = 5;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || requestRef.current) return;
+      const path = window.location.pathname;
+      if (/^\/(login|set-password|forgot-password|account|privacy|terms|imprint)/.test(path)) return;
+      const st = readGuest();
+      if (st.snoozeUntil && Date.now() < st.snoozeUntil) return;
+      st.seconds = (st.seconds || 0) + tick;
+      if (st.seconds >= GUEST_SECONDS) {
+        st.seconds = 0;
+        st.snoozeUntil = Date.now() + GUEST_SNOOZE_MIN * 60 * 1000;
+        writeGuest(st);
+        setRequest({ reason: "browse", startMode: "register" });
+        return;
+      }
+      writeGuest(st);
+    }, tick * 1000);
+    return () => window.clearInterval(id);
+  }, [isAuthenticated]);
 
   const requireAccount = useCallback(
     (reason = "generic", opts = {}) => {

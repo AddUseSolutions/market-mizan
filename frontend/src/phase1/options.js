@@ -9,6 +9,8 @@ export const SUBCITIES = CANONICAL_SUBCITIES;
 export const CHANNELS = ["channel_telegram", "channel_whatsapp", "channel_sms", "channel_email"];
 export const LISTING_VOLUMES = ["1-5", "6-20", "21-50", "50+"];
 export const AGENT_CHANNELS = ["Jiji", "Ethiopia Property Centre", "Own website", "Telegram", "Facebook", "Other"];
+export const AGENT_FOCUS = ["rent", "sale"];
+export const AGENT_PROPERTY_TYPES = ["house", "apartment", "office", "shop", "warehouse"];
 export const SP_CATEGORIES = ["legal", "valuation", "mortgage", "insurance", "interior", "construction", "moving", "cleaning", "other"];
 
 export const ROLE_ICON = {
