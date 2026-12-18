@@ -19,7 +19,7 @@ try {
 }
 
 const MEDIA_KEY_RE = /^[a-f0-9]{32}$/;
-const PUBLIC_VARIANTS = ["lg", "sm"];
+const PUBLIC_VARIANTS = ["lg", "sm", "xs"];
 const VARIANT_SPECS = {
   lg: { maxDim: 1600, quality: 82, chromaSubsampling: "4:2:0" },
   sm: { maxDim: 960, quality: 80, chromaSubsampling: "4:2:0" }
@@ -112,7 +112,7 @@ async function storeImage(buffer, mime = "image/jpeg") {
   if (!meta.width || !meta.height) throw new Error("Unsupported image file.");
 
   await insertVariant(key, "orig", { mime, width: meta.width, height: meta.height, data: buffer });
-  for (const variant of PUBLIC_VARIANTS) {
+  for (const variant of Object.keys(VARIANT_SPECS)) {
     await insertVariant(key, variant, await renderVariant(buffer, VARIANT_SPECS[variant]));
   }
   return mediaUrl(key, "lg");
@@ -150,7 +150,36 @@ async function getMediaVariant(key, variant) {
     `SELECT mime, data FROM media_files WHERE media_key = ? AND variant = ? LIMIT 1`,
     [key, variant]
   );
-  return rows[0] || null;
+  if (rows[0] || variant !== "xs" || !sharp) return rows[0] || null;
+  return ensureThumb(key);
+}
+
+/** 400 px WebP list thumbnail (speed budget: under 25 KB), made on first request and kept. */
+async function ensureThumb(key) {
+  const [src] = await query(
+    `SELECT data FROM media_files WHERE media_key = ? AND variant IN ('sm', 'lg', 'orig')
+     ORDER BY CASE variant WHEN 'sm' THEN 1 WHEN 'lg' THEN 2 ELSE 3 END LIMIT 1`,
+    [key]
+  );
+  if (!src[0]) return null;
+  let quality = 62;
+  let out;
+  for (;;) {
+    out = await sharp(src[0].data, { failOn: "none" })
+      .rotate()
+      .resize({ width: 400, height: 400, fit: "inside", withoutEnlargement: true })
+      .webp({ quality })
+      .toBuffer({ resolveWithObject: true });
+    if (out.data.length <= 25 * 1024 || quality <= 35) break;
+    quality -= 9;
+  }
+  const file = { mime: "image/webp", width: out.info.width, height: out.info.height, data: out.data };
+  try {
+    await insertVariant(key, "xs", file);
+  } catch {
+    /* stored by a parallel request */
+  }
+  return { mime: file.mime, data: file.data };
 }
 
 function parseJsonList(raw) {

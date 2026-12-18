@@ -25,7 +25,7 @@ const REJECTION_REASONS = [
   {
     code: "duplicate",
     label: "Duplicate listing",
-    explanation: "This property is already listed on Market Mizan, so we did not publish it a second time."
+    explanation: "This property is already listed on Mizan, so we did not publish it a second time."
   },
   {
     code: "unavailable",

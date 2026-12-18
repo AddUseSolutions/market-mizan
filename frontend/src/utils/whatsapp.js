@@ -31,7 +31,7 @@ function referenceOf(property) {
 }
 
 function greeting(ref) {
-  return ref && ref !== "—" ? `Hello Market Mizan, [Ref ${ref}]` : "Hello Market Mizan,";
+  return ref && ref !== "—" ? `Hello Mizan, [Ref ${ref}]` : "Hello Mizan,";
 }
 
 export function buildPropertyInquiryMessage(property, addressLine) {

@@ -1,4 +1,4 @@
-/** Internal Market Mizan listing reference ("MM" + numeric id), e.g. MM1234. */
+/** Internal Mizan listing reference ("MM" + numeric id), e.g. MM1234. */
 export function getListingRef(property) {
   if (!property) return "";
   if (property.listing_ref) return property.listing_ref;

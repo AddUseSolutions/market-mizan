@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import HomePage from "./pages/HomePage";
-import PropertyDetailPage from "./pages/PropertyDetailPage";
 import { ROLES } from "./constants/roles";
 import ProtectedRoute from "./components/ProtectedRoute";
 import SiteHeader from "./components/SiteHeader";
@@ -13,6 +12,7 @@ import RouteSeo from "./components/RouteSeo";
 import { useAuth } from "./context/AuthContext";
 import { CurrencyProvider } from "./context/CurrencyContext";
 
+const PropertyDetailPage = lazy(() => import("./pages/PropertyDetailPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));

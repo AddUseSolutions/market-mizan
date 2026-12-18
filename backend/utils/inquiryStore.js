@@ -50,7 +50,7 @@ async function ensureMailTriageSchema() {
 
 function alertText(row) {
   const lines = [
-    "Market Mizan Anfrage",
+    "Mizan Anfrage",
     `Score: ${row.score}/100 — ${row.recommendation === "discard" ? "eher ausmisten" : row.recommendation === "reply" ? "seriös" : "prüfen"}`,
     `Kategorie: ${row.category}`,
     `Von: ${row.from_name || "—"} <${row.from_email || "—"}>`,
@@ -134,8 +134,8 @@ async function maybeAutoReply(row) {
   if (row.recommendation !== "reply" || row.score < 80 || !row.suggested_reply || !row.from_email) return false;
   const sent = await sendMail({
     to: row.from_email,
-    from: process.env.MAIL_FROM || `Market Mizan <${PUBLIC_MAILBOX}>`,
-    subject: row.subject ? `Re: ${row.subject}` : "Market Mizan",
+    from: process.env.MAIL_FROM || `Mizan <${PUBLIC_MAILBOX}>`,
+    subject: row.subject ? `Re: ${row.subject}` : "Mizan",
     text: row.suggested_reply,
     headers: { "Auto-Submitted": "auto-replied", "X-Mizan-Notification": "auto-reply" }
   });
@@ -158,7 +158,7 @@ async function maybeSendAck(row) {
     const reply = buildAckReply(row);
     const sent = await sendMail({
       to: row.from_email,
-      from: process.env.MAIL_FROM || `Market Mizan <${PUBLIC_MAILBOX}>`,
+      from: process.env.MAIL_FROM || `Mizan <${PUBLIC_MAILBOX}>`,
       subject: reply.subject,
       text: reply.text,
       html: reply.html,

@@ -46,7 +46,7 @@ export default function PremiumPlansPage() {
             <span className="absolute -bottom-3 left-0 h-1 w-16 rounded-full bg-primary" aria-hidden />
           </h1>
           <p className="mt-8 max-w-2xl leading-relaxed text-muted">
-            Thank you for listing on Market Mizan. A Premium Plan is a paid placement that increases visibility for a
+            Thank you for listing on Mizan. A Premium Plan is a paid placement that increases visibility for a
             property that is already live.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">

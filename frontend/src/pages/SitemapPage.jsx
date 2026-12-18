@@ -4,7 +4,7 @@ import { isAdmin } from "../constants/roles";
 import { Container, Section, PageHero } from "../components/ui";
 
 const pages = [
-  { to: "/", label: "Home — Market Mizan (mmizan)" },
+  { to: "/", label: "Home — Mizan (mmizan.com)" },
   { to: "/?listing_mode=for_rent", label: "Homes for rent in Addis Ababa" },
   { to: "/?listing_mode=for_sale", label: "Homes for sale in Addis Ababa" },
   { to: "/neighborhoods", label: "Neighborhood map" },
@@ -26,9 +26,9 @@ export default function SitemapPage() {
     <main>
       <PageHero
         compact
-        eyebrow="Market Mizan"
+        eyebrow="Mizan"
         title="Sitemap"
-        subtitle="Public pages on mmizan.com — Market Mizan real estate for Addis Ababa."
+        subtitle="Public pages on mmizan.com — Mizan real estate for Addis Ababa."
       />
       <Section className="pt-0">
         <Container className="max-w-3xl">
