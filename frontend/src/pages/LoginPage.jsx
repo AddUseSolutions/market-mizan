@@ -211,7 +211,7 @@ export default function LoginPage() {
               <div className="rounded-lg bg-white px-2 py-1">
                 <img
                   src="/Market_Mizan_Logo_Header_white.png"
-                  alt="Market Mizan"
+                  alt="Mizan"
                   className="h-12 w-auto"
                 />
               </div>

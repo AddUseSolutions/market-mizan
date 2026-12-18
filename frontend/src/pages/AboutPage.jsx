@@ -64,7 +64,7 @@ export default function AboutPage() {
 
         <Container className="relative z-10 flex min-h-[min(560px,75vh)] items-center py-14 sm:py-16">
           <div className="max-w-xl rounded-2xl border border-line bg-white/95 p-8 shadow-card backdrop-blur-sm sm:p-10">
-            <Eyebrow>About Market Mizan</Eyebrow>
+            <Eyebrow>About Mizan</Eyebrow>
             <h1 className="mt-3 text-3xl font-bold leading-tight text-heading sm:text-4xl lg:text-[2.5rem]">
               Clarity for every home search in Addis Ababa
             </h1>
@@ -91,7 +91,7 @@ export default function AboutPage() {
               <Eyebrow>Our story</Eyebrow>
               <h2 className="mt-2 text-2xl font-bold text-heading sm:text-3xl">Our mission</h2>
               <p className="mt-5 leading-relaxed text-muted">
-                Finding the right property should not mean juggling dozens of sites. Market Mizan aggregates listings so you
+                Finding the right property should not mean juggling dozens of sites. Mizan aggregates listings so you
                 spend less time searching and more time visiting places that truly fit your life.
               </p>
               <p className="mt-4 leading-relaxed text-muted">
@@ -131,7 +131,7 @@ export default function AboutPage() {
         <Container>
           <SectionHeader
             eyebrow="The team"
-            title="People behind Market Mizan"
+            title="People behind Mizan"
             subtitle="A small team obsessed with trustworthy data, thoughtful design, and respectful support."
           />
           <div className="grid gap-6 sm:grid-cols-3">

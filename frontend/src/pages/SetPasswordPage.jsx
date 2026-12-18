@@ -97,16 +97,16 @@ export default function SetPasswordPage() {
               }}
             >
               <div className="absolute inset-0 flex flex-col justify-end p-8">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Market Mizan</p>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Mizan</p>
                 <h2 className="mt-3 font-heading text-3xl font-bold leading-tight text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">
                   {isReset ? "Reset your password" : isBroker ? "Trusted broker access" : "Activate your account"}
                 </h2>
                 <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/90">
                   {isReset
-                    ? "Choose a new password for your Market Mizan account. You are signed in right after."
+                    ? "Choose a new password for your Mizan account. You are signed in right after."
                     : isBroker
                     ? "Publish verified listings instantly and manage your portfolio from a professional investor-grade dashboard."
-                    : "Set a secure password to access your Market Mizan dashboard."}
+                    : "Set a secure password to access your Mizan dashboard."}
                 </p>
               </div>
             </div>
@@ -182,7 +182,7 @@ export default function SetPasswordPage() {
                   <p className="mt-5 text-xs leading-relaxed text-muted">
                     {isReset
                       ? "Link valid for 60 minutes and works once."
-                      : "Link valid for 72 hours. By continuing you agree to use Market Mizan for professional property listings."}
+                      : "Link valid for 72 hours. By continuing you agree to use Mizan for professional property listings."}
                   </p>
                 </>
               ) : null}

@@ -120,7 +120,7 @@ export default function AnalyticsPage() {
         <SectionHeader
           eyebrow="Dashboard"
           title="Analytics"
-          subtitle="Who visits Market Mizan, where they come from and what they do — to keep improving the site."
+          subtitle="Who visits Mizan, where they come from and what they do — to keep improving the site."
           action={
             <div className="flex flex-wrap items-center gap-2">
               <SegmentedControl options={RANGE_OPTIONS} value={range} onChange={setRange} size="sm" aria-label="Time range" />

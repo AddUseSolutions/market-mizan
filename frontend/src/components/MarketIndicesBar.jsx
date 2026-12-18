@@ -357,7 +357,7 @@ export default function MarketIndicesBar() {
 
           <div className="flex flex-col gap-3 border-t border-white/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <p className="max-w-3xl text-[11px] leading-relaxed text-white/45">
-              Rent {rentUnit} · Buy {buyUnit} · Change: month on month · residential listings on MMizan.com · sub-city
+              Rent {rentUnit} · Buy {buyUnit} · Change: month on month · residential listings on mmizan.com · sub-city
               averages are not like-for-like
               {currency === "ETB" ? ` · FX 1 USD ≈ ${Math.round(fx).toLocaleString("en-US")} ETB` : ""}
             </p>

@@ -114,7 +114,7 @@ function SiteFooter() {
         <Container>
           <div className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-12">
             <div className="sm:col-span-2 lg:col-span-1">
-              <h2 className="font-heading text-xl font-bold text-white">Market Mizan</h2>
+              <h2 className="font-heading text-xl font-bold text-white">Mizan</h2>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/80">{t("footerLead")}</p>
               <a
                 href={LINKEDIN_URL}
@@ -190,7 +190,7 @@ function SiteFooter() {
         <Container>
           <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
             <Link to="/" className="inline-flex shrink-0 flex-col items-start gap-1" aria-label={t("footerHomeAria")}>
-              <img src="/logo-footer-112.png" alt="Market Mizan" width="168" height="112" loading="lazy" decoding="async" className="h-14 w-auto" />
+              <img src="/logo-footer-112.png" alt="Mizan" width="168" height="112" loading="lazy" decoding="async" className="h-14 w-auto" />
             </Link>
 
             <ul className="flex gap-2.5" aria-label={t("navSocial")}>
@@ -208,7 +208,7 @@ function SiteFooter() {
             </ul>
 
             <div className="flex flex-col gap-1 text-xs text-white/65 sm:text-right lg:flex-1">
-              <span>© {year} Market Mizan</span>
+              <span>© {year} Mizan</span>
               <nav className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:justify-end" aria-label={t("navLegalSub")}>
                 <Link to="/privacy" className="transition-colors hover:text-white">
                   {t("footerPrivacyShort")}

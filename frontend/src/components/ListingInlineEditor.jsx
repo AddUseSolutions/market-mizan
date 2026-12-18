@@ -9,7 +9,7 @@ import { cn } from "../utils/cn";
 /**
  * Inline editing on the listing detail page: the page itself turns into the form.
  *  - admin: saves straight to the live listing (PATCH /admin/properties/:id)
- *  - owner of a Market Mizan listing: submits a revision for approval
+ *  - owner of a Mizan listing: submits a revision for approval
  *  - agency broker on a partner listing: title / status / price / area only
  */
 

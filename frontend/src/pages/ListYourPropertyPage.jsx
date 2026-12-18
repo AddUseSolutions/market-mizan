@@ -450,7 +450,7 @@ function ListYourPropertyForm() {
       const confirmedTo = data?.confirmationEmail?.sent ? data.confirmationEmail.to : null;
       setSuccess(
         data?.autoPublished
-          ? "Your listing is live and verified on Market Mizan. We've emailed you the link."
+          ? "Your listing is live and verified on Mizan. We've emailed you the link."
           : confirmedTo
             ? `Thanks! Your listing was submitted. We've sent a confirmation to ${confirmedTo}. Our team will review it and email you once it's approved.`
             : "Thanks! Your listing was submitted. Our team will review it and email you once it's approved."

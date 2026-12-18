@@ -6,10 +6,10 @@ function buildInviteEmail({ firstName, email, agencyName, setPasswordUrl, role }
   const isBroker = String(role || "").includes("BROKER");
   const headline = isBroker
     ? "Your trusted broker account is ready"
-    : "Your Market Mizan account is ready";
+    : "Your Mizan account is ready";
   const intro = isBroker
-    ? `Welcome to <strong>Market Mizan</strong>. Your agency${agencyName ? ` <strong>${agencyName}</strong>` : ""} has been set up as a verified broker partner. Listings you publish go live immediately — no waiting for manual review.`
-    : "Welcome to <strong>Market Mizan</strong>. Your account has been created and is ready to activate.";
+    ? `Welcome to <strong>Mizan</strong>. Your agency${agencyName ? ` <strong>${agencyName}</strong>` : ""} has been set up as a verified broker partner. Listings you publish go live immediately — no waiting for manual review.`
+    : "Welcome to <strong>Mizan</strong>. Your account has been created and is ready to activate.";
 
   const text = [
     `${greeting},`,
@@ -17,15 +17,15 @@ function buildInviteEmail({ firstName, email, agencyName, setPasswordUrl, role }
     headline,
     "",
     isBroker
-      ? `Your agency${agencyName ? ` (${agencyName})` : ""} is configured as a trusted broker on Market Mizan.`
-      : "Your Market Mizan account has been created.",
+      ? `Your agency${agencyName ? ` (${agencyName})` : ""} is configured as a trusted broker on Mizan.`
+      : "Your Mizan account has been created.",
     "",
     "Set your password (link valid 72 hours):",
     setPasswordUrl,
     "",
     "After signing in you can access your dashboard at " + siteUrl + "/dashboard",
     "",
-    "— Market Mizan Team",
+    "— Mizan Team",
     siteUrl
   ].join("\n");
 
@@ -38,7 +38,7 @@ function buildInviteEmail({ firstName, email, agencyName, setPasswordUrl, role }
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,0.08);">
         <tr><td style="background:#0f172a;padding:28px 32px;">
-          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Market Mizan</div>
+          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Mizan</div>
           <h1 style="margin:12px 0 0;font-size:24px;line-height:1.3;color:#ffffff;">${headline}</h1>
         </td></tr>
         <tr><td style="padding:32px;">
@@ -50,7 +50,7 @@ function buildInviteEmail({ firstName, email, agencyName, setPasswordUrl, role }
           <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#64748b;">This secure link expires in <strong>72 hours</strong>. If the button does not work, copy this URL into your browser:<br><span style="word-break:break-all;color:#2563eb;">${setPasswordUrl}</span></p>
         </td></tr>
         <tr><td style="padding:20px 32px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#94a3b8;line-height:1.6;">
-          Market Mizan · Verified property listings in Addis Ababa<br>
+          Mizan · Verified property listings in Addis Ababa<br>
           <a href="${siteUrl}" style="color:#2563eb;text-decoration:none;">${siteUrl.replace(/^https?:\/\//, "")}</a>
         </td></tr>
       </table>
@@ -61,8 +61,8 @@ function buildInviteEmail({ firstName, email, agencyName, setPasswordUrl, role }
 
   return {
     subject: isBroker
-      ? "Welcome to Market Mizan — activate your broker account"
-      : "Welcome to Market Mizan — set your password",
+      ? "Welcome to Mizan — activate your broker account"
+      : "Welcome to Mizan — set your password",
     text,
     html
   };

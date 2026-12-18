@@ -126,7 +126,7 @@ export default function BrokerDashboardWidget() {
             {shortName ? <span className="ml-2 text-sm font-semibold text-primary">({shortName})</span> : null}
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-white/85">
-            Your listings publish instantly as verified on Market Mizan — built for investors who expect
+            Your listings publish instantly as verified on Mizan — built for investors who expect
             transparency, speed, and a professional portfolio view.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">

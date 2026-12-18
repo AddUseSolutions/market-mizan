@@ -11,6 +11,7 @@ import { localizeListingTitle } from "../utils/localizeListingTitle";
 import { getListingRef } from "../utils/listingRef";
 import { IconBed, IconRuler, IconArmchair, IconChevronRight } from "./icons/HeroIcons";
 import { cn } from "../utils/cn";
+import { isStaleListing } from "../utils/freshness";
 
 function asArray(value) {
   if (Array.isArray(value)) return value;
@@ -61,14 +62,14 @@ function LocationPin() {
 }
 
 function ListingCardBody({ property, title, images, verified, location, t, selected, selectDisabled, onToggleSelect }) {
-  const bedrooms = property.bedrooms != null && property.bedrooms !== "" ? String(property.bedrooms) : "—";
+  const bedrooms = property.bedrooms != null && property.bedrooms !== "" ? String(property.bedrooms) : null;
   const livingArea = formatLivingArea(property);
   const landM2 = Number(property.land_area_m2);
   const landArea =
     !livingArea && Number.isFinite(landM2) && landM2 > 0
       ? `${Math.round(landM2).toLocaleString("en-US")} m²`
       : null;
-  const sizeText = livingArea || landArea || "—";
+  const sizeText = livingArea || landArea || null;
   const sizeLabel = landArea ? t("detailLandArea") : t("livingArea");
   const furnished = formatFurnishedStatus(property, t);
   const modeLabel = listingModeBadgeLabel(property, t);
@@ -80,6 +81,11 @@ function ListingCardBody({ property, title, images, verified, location, t, selec
         <span className="absolute left-3 top-3 rounded-full bg-brand-deep px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm">
           {modeLabel}
         </span>
+        {isStaleListing(property) ? (
+          <span className="absolute bottom-3 left-3 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-semibold text-amber-900 shadow-sm">
+            {t("staleBadge")}
+          </span>
+        ) : null}
         {verified ? (
           <span className="absolute right-3 top-3 rounded-full bg-verified px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white shadow-sm">
             ✔ {t("verified")}
@@ -103,7 +109,19 @@ function ListingCardBody({ property, title, images, verified, location, t, selec
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 border-t border-line pt-3 sm:gap-2" aria-label={title}>
+        {[bedrooms, sizeText, furnished].some(Boolean) ? (
+        <div
+          className={cn(
+            "grid gap-1.5 border-t border-line pt-3 sm:gap-2",
+            [bedrooms, sizeText, furnished].filter(Boolean).length === 3
+              ? "grid-cols-3"
+              : [bedrooms, sizeText, furnished].filter(Boolean).length === 2
+                ? "grid-cols-2"
+                : "grid-cols-1"
+          )}
+          aria-label={title}
+        >
+          {bedrooms ? (
           <div className="min-w-0">
             <div className="flex items-center gap-1">
               <IconBed className="shrink-0 text-muted" size={16} />
@@ -111,6 +129,8 @@ function ListingCardBody({ property, title, images, verified, location, t, selec
             </div>
             <span className="mt-0.5 block truncate text-[10px] leading-tight text-muted sm:text-xs">{t("bedrooms")}</span>
           </div>
+          ) : null}
+          {sizeText ? (
           <div className="min-w-0">
             <div className="flex items-center gap-1">
               <IconRuler className="shrink-0 text-muted" size={16} />
@@ -118,6 +138,8 @@ function ListingCardBody({ property, title, images, verified, location, t, selec
             </div>
             <span className="mt-0.5 block truncate text-[10px] leading-tight text-muted sm:text-xs">{sizeLabel}</span>
           </div>
+          ) : null}
+          {furnished ? (
           <div className="min-w-0">
             <div className="flex items-center gap-1">
               <IconArmchair className="shrink-0 text-muted" size={16} />
@@ -125,7 +147,9 @@ function ListingCardBody({ property, title, images, verified, location, t, selec
             </div>
             <span className="mt-0.5 block truncate text-[10px] leading-tight text-muted sm:text-xs">{t("furnishedLabel")}</span>
           </div>
+          ) : null}
         </div>
+        ) : null}
 
         <div className="mt-auto flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
           <span className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-primary py-2.5 text-sm font-semibold text-white transition-colors group-hover:bg-primary-dark">
@@ -161,7 +185,7 @@ function PropertyCard({ property }) {
       || property.location_district
       || property.location_city
       || ""
-  ) || "—";
+  ) || "";
   const selected = isSelected(property.property_id);
   const selectDisabled = !canSelect(property.property_id);
   const detailPath = `/property/${property.property_id}`;

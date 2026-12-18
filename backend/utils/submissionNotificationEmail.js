@@ -43,7 +43,7 @@ function buildSubmissionReviewEmail(submission) {
     "If you are not signed in, log in as admin first:",
     loginUrl,
     "",
-    "— Market Mizan"
+    "— Mizan"
   ].join("\n");
 
   const html = `
@@ -55,7 +55,7 @@ function buildSubmissionReviewEmail(submission) {
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,0.08);">
         <tr><td style="background:#0f172a;padding:28px 32px;">
-          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Market Mizan Admin</div>
+          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Mizan Admin</div>
           <h1 style="margin:12px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">New listing to review</h1>
         </td></tr>
         <tr><td style="padding:32px;">
@@ -92,7 +92,7 @@ function buildSubmissionApprovedEmail({ submission, propertyId, listingRef }) {
   const text = [
     `Hi ${greetingName},`,
     "",
-    "Thank you for choosing MarketMizan!",
+    "Thank you for choosing Mizan!",
     "",
     `Your listing ${title} is now live and visible to potential buyers and tenants.`,
     "",
@@ -106,7 +106,7 @@ function buildSubmissionApprovedEmail({ submission, propertyId, listingRef }) {
     `Explore Premium Plans: ${premiumUrl}`,
     "",
     "Best regards,",
-    "Your MarketMizan Team",
+    "Your Mizan Team",
     "",
     "mmizan.com"
   ].join("\n");
@@ -120,12 +120,12 @@ function buildSubmissionApprovedEmail({ submission, propertyId, listingRef }) {
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,0.08);">
         <tr><td style="background:#0f172a;padding:28px 32px;">
-          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">MarketMizan</div>
+          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Mizan</div>
           <h1 style="margin:12px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">Your listing is live</h1>
         </td></tr>
         <tr><td style="padding:32px;">
           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hi ${escapeHtml(greetingName)},</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Thank you for choosing MarketMizan!</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Thank you for choosing Mizan!</p>
           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Your listing <strong>${escapeHtml(title)}</strong> is now live and visible to potential buyers and tenants.</p>
           <p style="margin:24px 0 8px;font-size:16px;font-weight:700;line-height:1.4;">Want to reach more people?</p>
           <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Boost your listing with a Premium Plan to increase visibility and attract more potential buyers or tenants.</p>
@@ -134,7 +134,7 @@ function buildSubmissionApprovedEmail({ submission, propertyId, listingRef }) {
             <a href="${manageUrl}" style="display:inline-block;margin-left:8px;background:#ffffff;color:#0f172a;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:999px;border:1px solid #cbd5e1;">Manage Listing</a>
           </p>
           <a href="${premiumUrl}" style="display:inline-block;background:#fbbf24;color:#0f172a;text-decoration:none;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;">Explore Premium Plans</a>
-          <p style="margin:28px 0 0;font-size:15px;line-height:1.6;">Best regards,<br>Your MarketMizan Team</p>
+          <p style="margin:28px 0 0;font-size:15px;line-height:1.6;">Best regards,<br>Your Mizan Team</p>
         </td></tr>
       </table>
       <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;"><a href="${base}" style="color:#94a3b8;text-decoration:none;">mmizan.com</a></p>
@@ -162,13 +162,13 @@ function buildSubmissionReceivedEmail({ submission, submissionId, photoCount = 0
   const nextSteps = [
     "Our team reviews the details, photos and map location.",
     "We may call or WhatsApp you if anything needs clarifying.",
-    "Once approved, you get a second email with the link to your live listing, its ✔ Verified badge and its Market Mizan reference (MM…)."
+    "Once approved, you get a second email with the link to your live listing, its ✔ Verified badge and its Mizan reference (MM…)."
   ];
 
   const text = [
     `Hello ${greetingName},`,
     "",
-    "Thank you for listing your property on Market Mizan. We have received your submission and our team will review it shortly.",
+    "Thank you for listing your property on Mizan. We have received your submission and our team will review it shortly.",
     "",
     `Listing: ${title}`,
     `Type: ${typeLabel}`,
@@ -182,7 +182,7 @@ function buildSubmissionReceivedEmail({ submission, submissionId, photoCount = 0
     "",
     "Need to change something? Just reply to this email and quote your submission number.",
     "",
-    "— Market Mizan",
+    "— Mizan",
     "hello@mmizan.com",
     base
   ].join("\n");
@@ -199,12 +199,12 @@ function buildSubmissionReceivedEmail({ submission, submissionId, photoCount = 0
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,0.08);">
         <tr><td style="background:#0f172a;padding:28px 32px;">
-          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Market Mizan</div>
+          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Mizan</div>
           <h1 style="margin:12px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">We received your listing</h1>
         </td></tr>
         <tr><td style="padding:32px;">
           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hello ${escapeHtml(greetingName)},</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Thank you for listing your property on Market Mizan. We have received your submission and our team will review it shortly.
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Thank you for listing your property on Mizan. We have received your submission and our team will review it shortly.
             <span style="display:inline-block;background:#f59e0b;color:#ffffff;font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;">In review</span></p>
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;line-height:1.6;">
             ${row("Listing", title, "font-weight:700;")}
@@ -221,7 +221,7 @@ function buildSubmissionReceivedEmail({ submission, submissionId, photoCount = 0
           <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#64748b;">Need to change something? Just reply to this email and quote your submission number <strong>${escapeHtml(submissionLabel)}</strong>.</p>
         </td></tr>
       </table>
-      <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;">Market Mizan · hello@mmizan.com · <a href="${base}" style="color:#94a3b8;">${escapeHtml(base.replace(/^https?:\/\//, ""))}</a></p>
+      <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;">Mizan · hello@mmizan.com · <a href="${base}" style="color:#94a3b8;">${escapeHtml(base.replace(/^https?:\/\//, ""))}</a></p>
     </td></tr>
   </table>
 </body>
@@ -242,7 +242,7 @@ function buildSubmissionRejectedEmail({ submission, submissionId, reason }) {
   const text = [
     `Hello ${greetingName},`,
     "",
-    "Thank you for submitting your property to Market Mizan. After reviewing it, we unfortunately cannot publish the listing in its current form.",
+    "Thank you for submitting your property to Mizan. After reviewing it, we unfortunately cannot publish the listing in its current form.",
     "",
     `Listing: ${title}`,
     `Submission number: ${submissionLabel}`,
@@ -255,7 +255,7 @@ function buildSubmissionRejectedEmail({ submission, submissionId, reason }) {
     "",
     "Questions? Just reply to this email and quote your submission number.",
     "",
-    "— Market Mizan",
+    "— Mizan",
     "hello@mmizan.com"
   ]
     .filter((line) => line !== null)
@@ -270,12 +270,12 @@ function buildSubmissionRejectedEmail({ submission, submissionId, reason }) {
     <tr><td align="center">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(15,23,42,0.08);">
         <tr><td style="background:#0f172a;padding:28px 32px;">
-          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Market Mizan</div>
+          <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Mizan</div>
           <h1 style="margin:12px 0 0;font-size:22px;line-height:1.3;color:#ffffff;">Update on your listing</h1>
         </td></tr>
         <tr><td style="padding:32px;">
           <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Hello ${escapeHtml(greetingName)},</p>
-          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Thank you for submitting your property to Market Mizan. After reviewing it, we unfortunately cannot publish the listing in its current form.</p>
+          <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">Thank you for submitting your property to Mizan. After reviewing it, we unfortunately cannot publish the listing in its current form.</p>
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:14px;line-height:1.6;">
             <tr><td style="padding:6px 0;color:#64748b;width:140px;">Listing</td><td style="padding:6px 0;font-weight:700;">${escapeHtml(title)}</td></tr>
             <tr><td style="padding:6px 0;color:#64748b;">Submission no.</td><td style="padding:6px 0;font-family:monospace;font-weight:700;">${escapeHtml(submissionLabel)}</td></tr>
@@ -290,7 +290,7 @@ function buildSubmissionRejectedEmail({ submission, submissionId, reason }) {
           <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#64748b;">Questions? Just reply to this email and quote your submission number <strong>${escapeHtml(submissionLabel)}</strong>.</p>
         </td></tr>
       </table>
-      <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;">Market Mizan · hello@mmizan.com</p>
+      <p style="margin:16px 0 0;font-size:12px;color:#94a3b8;">Mizan · hello@mmizan.com</p>
     </td></tr>
   </table>
 </body>

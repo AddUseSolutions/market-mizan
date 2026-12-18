@@ -1,14 +1,7 @@
 @import "tailwindcss";
 
-/* Local fallback sized like Inter, so text does not jump when the web font arrives. */
-@font-face {
-  font-family: "Inter Fallback";
-  src: local("Arial"), local("Helvetica Neue"), local("Roboto");
-  size-adjust: 107.12%;
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
-  line-gap-override: 0%;
-}
+/* Latin text uses the phone's own font (no download). Ethiopic web font loads only on Amharic pages
+   (see LanguageContext); elsewhere the system's Ethiopic font (Noto on Android, Kefa on iOS, Ebrima on Windows) is used. */
 
 @theme {
   --color-primary: #2563eb;
@@ -40,10 +33,10 @@
   --color-gold: #2563eb;
   --color-gold-dark: #1d4ed8;
 
-  --font-display: "Inter Variable", "Inter Fallback", "Noto Sans Ethiopic Variable", system-ui, sans-serif;
-  --font-heading: "Inter Variable", "Inter Fallback", "Noto Sans Ethiopic Variable", system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter Fallback", "Noto Sans Ethiopic Variable", system-ui, sans-serif;
-  --font-ethiopic: "Noto Sans Ethiopic Variable", "Inter Variable", "Inter Fallback", system-ui, sans-serif;
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Ethiopic", Kefa, Ebrima, sans-serif;
+  --font-heading: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Ethiopic", Kefa, Ebrima, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans Ethiopic", Kefa, Ebrima, sans-serif;
+  --font-ethiopic: "Noto Sans Ethiopic Variable", "Noto Sans Ethiopic", Kefa, Ebrima, Nyala, system-ui, sans-serif;
 
   --shadow-card: 0 4px 24px rgba(15, 23, 42, 0.08);
   --shadow-soft: 0 2px 12px rgba(15, 23, 42, 0.06);

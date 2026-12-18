@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 
 const SITE = "https://mmizan.com";
-const DEFAULT_TITLE = "Market Mizan (mmizan) — Homes for rent & sale in Addis Ababa";
+const DEFAULT_TITLE = "Mizan (mmizan.com) — Homes for rent & sale in Addis Ababa";
 const DEFAULT_DESC =
-  "Market Mizan (mmizan.com) — compare verified homes for rent and sale in Addis Ababa. Search apartments, houses and villas by neighborhood, price and size.";
+  "Mizan (mmizan.com) — compare verified homes for rent and sale in Addis Ababa. Search apartments, houses and villas by neighborhood, price and size.";
 
 function upsertMeta(attr, key, content) {
   if (content == null || content === "") return;
@@ -28,7 +28,7 @@ function upsertLink(rel, href) {
 }
 
 /**
- * Per-route SEO for the SPA. Keeps brand spelling "Market Mizan" / "mmizan".
+ * Per-route SEO for the SPA. Keeps brand spelling "Mizan" / "mmizan".
  */
 export default function SeoHead({
   title,
@@ -40,9 +40,9 @@ export default function SeoHead({
 }) {
   useEffect(() => {
     const fullTitle = title
-      ? title.includes("Market Mizan")
+      ? title.includes("Mizan")
         ? title
-        : `${title} | Market Mizan`
+        : `${title} | Mizan`
       : DEFAULT_TITLE;
     document.title = fullTitle;
 
@@ -56,7 +56,7 @@ export default function SeoHead({
     upsertMeta("property", "og:description", description);
     upsertMeta("property", "og:url", canonical);
     upsertMeta("property", "og:image", image);
-    upsertMeta("property", "og:site_name", "Market Mizan");
+    upsertMeta("property", "og:site_name", "Mizan");
     upsertMeta("property", "og:locale", "en_US");
     upsertMeta("name", "twitter:title", fullTitle);
     upsertMeta("name", "twitter:description", description);

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Google tag (gtag.js) — GA4 property Market Mizan. The queue starts now; the script
+    <!-- Google tag (gtag.js) — GA4 property Mizan. The queue starts now; the script
          itself loads after the page has rendered so it does not compete with the content. -->
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -14,10 +14,12 @@
       (function () {
         if (location.pathname === "/" || location.pathname === "") {
           var mq = function (q) { return window.matchMedia && window.matchMedia(q).matches; };
-          var href = mq("(min-width: 768px)") ? "/hero-home-1920.webp" : mq("(min-width: 481px)") ? "/hero-home-960.webp" : "/hero-home-640.webp";
-          var l = document.createElement("link");
-          l.rel = "preload"; l.as = "image"; l.href = href; l.setAttribute("fetchpriority", "high");
-          document.head.appendChild(l);
+          // Phones get no hero photo (speed budget); desktop gets one image under 60 KB.
+          if (mq("(min-width: 768px)")) {
+            var l = document.createElement("link");
+            l.rel = "preload"; l.as = "image"; l.href = "/hero-home-1920.webp"; l.setAttribute("fetchpriority", "high");
+            document.head.appendChild(l);
+          }
         }
         var started = false;
         // GA / LinkedIn only count real visits on the live domain (not tst or local builds).
@@ -37,24 +39,24 @@
       })();
     </script>
 
-    <!-- Primary SEO — brand as "Market Mizan" / "mmizan" (spaced, not MarketMizan) -->
-    <title>Market Mizan (mmizan) — Homes for rent &amp; sale in Addis Ababa</title>
+    <!-- Primary SEO — brand as "Mizan" / "mmizan" (spaced, not Mizan) -->
+    <title>Mizan (mmizan.com) — Homes for rent &amp; sale in Addis Ababa</title>
     <meta
       name="description"
-      content="Market Mizan (mmizan.com) — compare verified homes for rent and sale in Addis Ababa. Search apartments, houses and villas by neighborhood, price and size."
+      content="Mizan (mmizan.com) — compare verified homes for rent and sale in Addis Ababa. Search apartments, houses and villas by neighborhood, price and size."
     />
     <meta
       name="keywords"
-      content="Market Mizan, mmizan, mmizan.com, Addis Ababa real estate, houses for rent Addis Ababa, apartments for rent Ethiopia, homes for sale Addis Ababa, property compare Ethiopia, verified listings, Bole, Yeka, Kirkos, Nefas Silk Lafto"
+      content="Mizan, mmizan, mmizan.com, Market Mizan, Addis Ababa real estate, houses for rent Addis Ababa, apartments for rent Ethiopia, homes for sale Addis Ababa, property compare Ethiopia, verified listings, Bole, Yeka, Kirkos, Nefas Silk Lafto"
     />
-    <meta name="author" content="Market Mizan" />
+    <meta name="author" content="Mizan" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="googlebot" content="index, follow" />
     <link rel="canonical" href="https://mmizan.com/" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Market Mizan" />
+    <meta property="og:site_name" content="Mizan" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://mmizan.com/" />
     <script>
@@ -62,15 +64,15 @@
         var path = (location.pathname || "/").replace(/\/+$/, "") || "/";
         var key = path.toLowerCase();
         var titles = {
-          "/premium": "Premium listing plans — Market Mizan",
-          "/contact": "Contact & find an agent — Market Mizan",
-          "/list-your-property": "List your property — Market Mizan",
-          "/neighborhoods": "Neighborhood map — Market Mizan",
-          "/insights": "Market Insights — Market Mizan",
-          "/about": "About — Market Mizan",
-          "/privacy": "Privacy policy — Market Mizan",
-          "/terms": "Terms of use — Market Mizan",
-          "/legal-notice": "Legal notice — Market Mizan"
+          "/premium": "Premium listing plans — Mizan",
+          "/contact": "Contact & find an agent — Mizan",
+          "/list-your-property": "List your property — Mizan",
+          "/neighborhoods": "Neighborhood map — Mizan",
+          "/insights": "Market Insights — Mizan",
+          "/about": "About — Mizan",
+          "/privacy": "Privacy policy — Mizan",
+          "/terms": "Terms of use — Mizan",
+          "/legal-notice": "Legal notice — Mizan"
         };
         var url = "https://mmizan.com" + (key === "/" ? "/" : key) + location.search;
         var canonical = document.querySelector('link[rel="canonical"]');
@@ -80,17 +82,17 @@
         if (titles[key]) document.title = titles[key];
       })();
     </script>
-    <meta property="og:title" content="Market Mizan (mmizan) — Homes for rent &amp; sale in Addis Ababa" />
+    <meta property="og:title" content="Mizan (mmizan.com) — Homes for rent &amp; sale in Addis Ababa" />
     <meta
       property="og:description"
-      content="Compare verified rental and sale listings across Addis Ababa on Market Mizan."
+      content="Compare verified rental and sale listings across Addis Ababa on Mizan."
     />
     <meta property="og:image" content="https://mmizan.com/logo-market-mizan-header.png" />
-    <meta property="og:image:alt" content="Market Mizan logo" />
+    <meta property="og:image:alt" content="Mizan logo" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Market Mizan (mmizan) — Addis Ababa real estate" />
+    <meta name="twitter:title" content="Mizan (mmizan.com) — Addis Ababa real estate" />
     <meta
       name="twitter:description"
       content="Find and compare homes for rent and sale in Addis Ababa on mmizan.com."
@@ -99,8 +101,8 @@
 
     <!-- Theme / app -->
     <meta name="theme-color" content="#0B3D5C" />
-    <meta name="application-name" content="Market Mizan" />
-    <meta name="apple-mobile-web-app-title" content="Market Mizan" />
+    <meta name="application-name" content="Mizan" />
+    <meta name="apple-mobile-web-app-title" content="Mizan" />
     <meta name="geo.region" content="ET-AA" />
     <meta name="geo.placename" content="Addis Ababa" />
     <meta name="geo.position" content="9.03;38.74" />
@@ -119,8 +121,8 @@
           {
             "@type": "Organization",
             "@id": "https://mmizan.com/#organization",
-            "name": "Market Mizan",
-            "alternateName": ["mmizan", "Mizan", "mmizan.com"],
+            "name": "Mizan",
+            "alternateName": ["mmizan", "mmizan.com", "Market Mizan"],
             "url": "https://mmizan.com/",
             "logo": "https://mmizan.com/logo-market-mizan-header.png",
             "email": "hello@mmizan.com",
@@ -134,8 +136,8 @@
           {
             "@type": "WebSite",
             "@id": "https://mmizan.com/#website",
-            "name": "Market Mizan",
-            "alternateName": ["mmizan", "Market Mizan Addis Ababa"],
+            "name": "Mizan",
+            "alternateName": ["mmizan", "mmizan.com", "Market Mizan"],
             "url": "https://mmizan.com/",
             "publisher": { "@id": "https://mmizan.com/#organization" },
             "inLanguage": ["en", "am", "om", "ar"],
@@ -151,7 +153,7 @@
           {
             "@type": "RealEstateAgent",
             "@id": "https://mmizan.com/#agent",
-            "name": "Market Mizan",
+            "name": "Mizan",
             "url": "https://mmizan.com/",
             "email": "hello@mmizan.com",
             "areaServed": [
@@ -185,7 +187,7 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
 
-    <!-- LinkedIn Insight Tag — MMizan partner 10075778 -->
+    <!-- LinkedIn Insight Tag — Mizan partner 10075778 -->
     <script type="text/javascript">
       _linkedin_partner_id = "10075778";
       window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
