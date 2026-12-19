@@ -1,6 +1,7 @@
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Container, Section } from "../components/ui";
 import SeoHead from "../components/SeoHead";
+import AdvisorFeedback from "../components/AdvisorFeedback";
 import { IconArrowRight } from "../components/icons/HeroIcons";
 import { advisorSection } from "../content/advisor";
 
@@ -61,6 +62,7 @@ export default function AdvisorSectionPage() {
               </li>
             ))}
           </ul>
+          <AdvisorFeedback pageTitle={section.title} />
         </Container>
       </Section>
     </main>

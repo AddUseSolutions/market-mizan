@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
-import { isAdmin } from "../constants/roles";
 import { formatContactPhoneDisplay, getContactPhoneTelHref } from "../utils/contactInfo";
 import { IconChevronRight } from "./icons/HeroIcons";
 import { Container } from "./ui";
@@ -92,7 +91,7 @@ function SiteFooter() {
   const exploreLinks = [
     { to: "/", label: t("navListings") },
     { to: "/neighborhoods", label: t("navMap") },
-    ...(isAdmin(user) ? [{ to: "/insights", label: t("navInsights") }] : []),
+    { to: "/insights", label: t("navInsights") },
     { to: "/list-your-property", label: t("footerListYourProperty") },
     { to: "/premium", label: t("footerPremiumPlans") },
     { to: "/contact", label: t("footerContact") },

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Container, Section } from "../components/ui";
 import { IconArrowRight } from "../components/icons/HeroIcons";
 import { ADVISOR_SECTIONS } from "../content/advisor";
+import AdvisorFeedback from "../components/AdvisorFeedback";
 
 function TopicCard({ section }) {
   return (
@@ -56,6 +57,7 @@ export default function InsightsPage() {
               </li>
             ))}
           </ul>
+          <AdvisorFeedback pageTitle="Advisor overview" />
         </Container>
       </Section>
     </main>
