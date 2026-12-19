@@ -24,8 +24,11 @@
         var started = false;
         // GA only counts real visits on the live domain (not tst or local builds).
         var live = /^(www\.)?mmizan\.com$/i.test(location.hostname);
+        // Our own team (signed in as admin) is not counted, so the numbers show real visitors only.
+        var staff = false;
+        try { var au = JSON.parse(localStorage.getItem("mmizan_auth_user") || "null"); staff = !!(au && /admin/i.test(String(au.role || ""))); } catch (e) {}
         window.__mmLoadThirdParty = function () {
-          if (started || !live) return; started = true;
+          if (started || !live || staff) return; started = true;
           var add = function (src) { var s = document.createElement("script"); s.async = true; s.src = src; document.head.appendChild(s); };
           add("https://www.googletagmanager.com/gtag/js?id=G-7NESMN9BJZ");
         };
