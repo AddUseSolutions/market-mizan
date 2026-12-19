@@ -22,13 +22,12 @@
           }
         }
         var started = false;
-        // GA / LinkedIn only count real visits on the live domain (not tst or local builds).
+        // GA only counts real visits on the live domain (not tst or local builds).
         var live = /^(www\.)?mmizan\.com$/i.test(location.hostname);
         window.__mmLoadThirdParty = function () {
           if (started || !live) return; started = true;
           var add = function (src) { var s = document.createElement("script"); s.async = true; s.src = src; document.head.appendChild(s); };
           add("https://www.googletagmanager.com/gtag/js?id=G-7NESMN9BJZ");
-          add("https://snap.licdn.com/li.lms-analytics/insight.min.js");
         };
         var later = function () {
           var go = function () { window.__mmLoadThirdParty(); };
@@ -187,31 +186,5 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
 
-    <!-- LinkedIn Insight Tag — Mizan partner 10075778 -->
-    <script type="text/javascript">
-      _linkedin_partner_id = "10075778";
-      window._linkedin_data_partner_ids = window._linkedin_data_partner_ids || [];
-      window._linkedin_data_partner_ids.push(_linkedin_partner_id);
-    </script>
-    <script type="text/javascript">
-      (function (l) {
-        if (!l) {
-          window.lintrk = function (a, b) {
-            window.lintrk.q.push([a, b]);
-          };
-          window.lintrk.q = [];
-        }
-        // The Insight script itself is loaded with GA after first render (see head).
-      })(window.lintrk);
-    </script>
-    <noscript>
-      <img
-        height="1"
-        width="1"
-        style="display: none"
-        alt=""
-        src="https://px.ads.linkedin.com/collect/?pid=10075778&fmt=gif"
-      />
-    </noscript>
   </body>
 </html>
