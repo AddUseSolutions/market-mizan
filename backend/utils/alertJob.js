@@ -54,15 +54,16 @@ async function loadProfiles(userId) {
   return rows;
 }
 
-async function loadCandidates(days) {
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+/** Active listings, verified and newest first. days = only listings first seen in the last N days. */
+async function loadCandidates(days = null) {
+  const since = days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : new Date(0);
   const [rows] = await query(
     `SELECT id, property_id, title, property_status, property_type, canonical_area, location_area, location_district,
             bedrooms, bathrooms, property_size_m2, price_etb, price_usd, furnished, images, listing_origin, is_active, first_seen
      FROM properties
      WHERE is_active = TRUE AND first_seen >= ?
      ORDER BY (listing_origin = 'verified') DESC, first_seen DESC
-     LIMIT 2000`,
+     LIMIT 4000`,
     [since]
   );
   return rows;
@@ -114,10 +115,15 @@ function factsLine(p) {
     .join(" · ");
 }
 
-function buildAlertEmail(user, items, { siteUrl = resolvePublicFrontendUrl() } = {}) {
+function buildAlertEmail(user, items, { siteUrl = resolvePublicFrontendUrl(), welcome = false } = {}) {
   const name = (user.first_name || String(user.full_name || "").split(" ")[0] || "").trim();
   const n = items.length;
-  const subject = `${n} new home${n === 1 ? "" : "s"} for your search on Mizan`;
+  const subject = welcome
+    ? `${n} home${n === 1 ? " that matches" : "s that match"} your search on Mizan`
+    : `${n} new home${n === 1 ? "" : "s"} for your search on Mizan`;
+  const lead = welcome
+    ? `Here ${n === 1 ? "is the listing" : `are ${n} listings`} on Mizan that match your search today. From now on we only send you new ones.`
+    : `${n} new listing${n === 1 ? "" : "s"} on Mizan match${n === 1 ? "es" : ""} your search:`;
   const utm = "utm_source=alerts&utm_medium=email&utm_campaign=daily_alert";
   const link = (p) => `${siteUrl}/property/${encodeURIComponent(formatListingRef(p.id) || p.property_id)}?${utm}`;
   const offUrl = `${apiBase()}/api/p1/alerts/unsubscribe?u=${user.id}&t=${unsubscribeToken(user.id)}`;
@@ -126,7 +132,7 @@ function buildAlertEmail(user, items, { siteUrl = resolvePublicFrontendUrl() } =
   const text = [
     name ? `Hello ${name},` : "Hello,",
     "",
-    `${n} new listing${n === 1 ? "" : "s"} on Mizan match${n === 1 ? "es" : ""} your search:`,
+    lead,
     "",
     ...items.flatMap(({ property: p }) => [`- ${p.title}`, `  ${priceLine(p)} · ${factsLine(p)}`, `  ${link(p)}`, ""]),
     `Change your search: ${manageUrl}`,
@@ -155,7 +161,7 @@ function buildAlertEmail(user, items, { siteUrl = resolvePublicFrontendUrl() } =
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:20px">
 <tr><td style="padding:0 0 12px;font-size:20px;font-weight:700;color:#0b1f4d">Mizan</td></tr>
-<tr><td style="padding:0 0 16px;font-size:15px;color:#0f172a">${name ? `Hello ${esc(name)},<br>` : ""}${n} new listing${n === 1 ? "" : "s"} match${n === 1 ? "es" : ""} your search.</td></tr>
+<tr><td style="padding:0 0 16px;font-size:15px;color:#0f172a">${name ? `Hello ${esc(name)},<br>` : ""}${esc(lead)}</td></tr>
 ${cards}
 <tr><td style="padding:8px 0 0;font-size:13px;color:#475569">
   <a href="${esc(manageUrl)}" style="color:#1d4ed8">Change your search</a> ·
@@ -178,14 +184,21 @@ ${cards}
   };
 }
 
-/** Matches for one user across their saved searches, newest/verified first, deduped by listing. */
-async function matchesForUser(user, candidates, { includeSent = false, etbPerUsd = getEtbPerUsd() } = {}) {
+/**
+ * Matches for one user across their saved searches, verified/newest first, deduped by listing.
+ * A search that never got an email yet starts with the best current matches from all active listings
+ * (welcome email), after that only listings first seen within the lookback window.
+ */
+async function matchesForUser(user, candidates, { includeSent = false, etbPerUsd = getEtbPerUsd(), pool = null } = {}) {
   const profiles = await loadProfiles(user.id);
   const seen = new Set();
   const items = [];
+  let welcome = false;
   for (const profile of profiles) {
     const sent = includeSent ? new Set() : await alreadySent(profile.id);
-    for (const property of candidates) {
+    const firstTime = !includeSent && sent.size === 0 && Array.isArray(pool);
+    if (firstTime) welcome = true;
+    for (const property of firstTime ? pool : candidates) {
       const pid = Number(property.id);
       if (seen.has(pid) || sent.has(pid)) continue;
       if (matchListing(profile, property, { etbPerUsd }).ok) {
@@ -194,7 +207,7 @@ async function matchesForUser(user, candidates, { includeSent = false, etbPerUsd
       }
     }
   }
-  return { profiles, items: items.slice(0, MAX_PER_EMAIL()) };
+  return { profiles, items: items.slice(0, MAX_PER_EMAIL()), welcome };
 }
 
 /**
@@ -210,13 +223,15 @@ async function runAlerts({ dryRun = false, userId = null, force = false } = {}) 
     );
     if (!claimed.length) return { skipped: "already_ran_today" };
   }
-  const candidates = await loadCandidates(LOOKBACK_DAYS());
+  const pool = await loadCandidates(null);
+  const since = Date.now() - LOOKBACK_DAYS() * 24 * 60 * 60 * 1000;
+  const candidates = pool.filter((p) => p.first_seen && new Date(p.first_seen).getTime() >= since);
   const recipients = await loadRecipients({ userId });
   const summary = { candidates: candidates.length, recipients: recipients.length, emailed: 0, listings: 0, failed: 0, empty: 0 };
   const preview = [];
 
   for (const user of recipients) {
-    const { items } = await matchesForUser(user, candidates);
+    const { items, welcome } = await matchesForUser(user, candidates, { pool });
     if (!items.length) {
       summary.empty += 1;
       continue;
@@ -225,7 +240,7 @@ async function runAlerts({ dryRun = false, userId = null, force = false } = {}) 
       preview.push({ userId: user.id, listings: items.map((i) => formatListingRef(i.property.id)) });
       continue;
     }
-    const mail = buildAlertEmail(user, items);
+    const mail = buildAlertEmail(user, items, { welcome });
     const res = await sendMail({
       to: user.email,
       from: process.env.MAIL_FROM || `Mizan <${PUBLIC_MAILBOX}>`,

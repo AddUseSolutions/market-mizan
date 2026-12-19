@@ -624,10 +624,13 @@ exports.adminAlertPreview = async (req, res) => {
   const [rows] = await query("SELECT id, full_name, first_name, email FROM users WHERE id = ? LIMIT 1", [userId]);
   if (!rows[0]) return fail(res, 404, "not_found", "User not found.");
   const days = Math.min(Math.max(Number(req.query.days) || 14, 1), 60);
-  const candidates = await loadCandidates(days);
-  const { profiles, items } = await matchesForUser(rows[0], candidates, { includeSent: true });
+  // Same selection as the next real email: welcome set for searches never emailed, else only new listings.
+  const pool = await loadCandidates(null);
+  const since = Date.now() - days * 24 * 60 * 60 * 1000;
+  const candidates = pool.filter((p) => p.first_seen && new Date(p.first_seen).getTime() >= since);
+  const { profiles, items, welcome } = await matchesForUser(rows[0], candidates, { pool });
   if (req.query.format === "html") {
-    const mail = items.length ? buildAlertEmail(rows[0], items) : null;
+    const mail = items.length ? buildAlertEmail(rows[0], items, { welcome }) : null;
     res.type("html").send(mail ? mail.html : `<p style="font-family:Arial">No matching listings in the last ${days} days for this user's saved searches.</p>`);
     return;
   }
