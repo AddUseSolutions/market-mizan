@@ -43,9 +43,19 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
   const [busy, setBusy] = useState(false);
   const [userName, setUserName] = useState("");
   const [config, setConfig] = useState(null);
+  const [codeEmail, setCodeEmail] = useState("");
+  const [emailLocked, setEmailLocked] = useState(false);
 
   useEffect(() => {
-    api.get("/p1/config").then((r) => setConfig(r.data)).catch(() => setConfig({ channels: [] }));
+    api
+      .get("/p1/config")
+      .then((r) => {
+        setConfig(r.data);
+        const list = r.data?.channels || [];
+        // Start on a channel that actually works here.
+        if (list.length && !list.includes("sms")) setChannel(list.includes("whatsapp") ? "whatsapp" : list[0]);
+      })
+      .catch(() => setConfig({ channels: [] }));
   }, []);
 
   useEffect(() => {
@@ -86,7 +96,12 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
     setBusy(true);
     setMessage("");
     try {
-      const r = await api.post("/p1/otp/request", { phone, channel, language: lang === "am" ? "am" : "en" });
+      const r = await api.post("/p1/otp/request", {
+        phone,
+        channel,
+        language: lang === "am" ? "am" : "en",
+        ...(channel === "email" ? { email: codeEmail } : {})
+      });
       setCodeSent(r.data);
       setResendIn(60);
       setCode("");
@@ -96,6 +111,8 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
       else if (e.code === "too_soon") setResendIn(e.retryAfterSeconds || 60);
       else if (e.code === "locked") setMessage(t("p1_s2_locked"));
       else if (e.code === "channel_unavailable" || err?.response?.status === 503) setMessage(t("p1_s2_unavailable"));
+      else if (e.code === "email_format") setErrors({ codeEmail: "x" }), setMessage(t("p1_s2_email_invalid"));
+      else if (e.code === "no_email_on_file") setMessage(t("p1_s2_no_email_on_file"));
       else setMessage(fallbackMessage(e));
     } finally {
       setBusy(false);
@@ -116,6 +133,10 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
       }
       setRegToken(r.data.registrationToken);
       setVerifiedPhone(r.data.phone);
+      if (r.data.via === "email" && r.data.email) {
+        setEmail(r.data.email);
+        setEmailLocked(true);
+      }
       setMode("register");
       setStep(role ? "name" : "role");
     } catch (err) {
@@ -333,9 +354,11 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
           <p className="text-sm text-muted">{t("p1_s2_hint")}</p>
           {!codeSent ? (
             <>
-              <Field label={t("p1_s2_phone")} error={null}>
+              <Field label={t("p1_s2_phone")} hint={t("p1_s2_phone_hint_intl")} error={null}>
                 <div className="flex gap-2">
-                  <span className="flex items-center rounded-lg border border-line bg-line/30 px-3 text-sm text-muted">+251</span>
+                  {phone.trim().startsWith("+") || phone.trim().startsWith("00") ? null : (
+                    <span className="flex items-center rounded-lg border border-line bg-line/30 px-3 text-sm text-muted">+251</span>
+                  )}
                   <Input
                     type="tel"
                     inputMode="tel"
@@ -348,8 +371,8 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
                 </div>
               </Field>
               <Field group label={t("p1_s2_channel")}>
-                <div className="flex gap-2">
-                  {["sms", "telegram", "whatsapp"].map((c) => {
+                <div className="flex flex-wrap gap-2">
+                  {["sms", "telegram", "whatsapp", "email"].filter((c) => c !== "email" || !config || (config.channels || []).includes("email")).map((c) => {
                     const available = !config || (config.channels || []).includes(c);
                     return (
                       <button
@@ -370,6 +393,19 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
                   })}
                 </div>
               </Field>
+              {channel === "email" ? (
+                <Field label={t("p1_s2_email_for_code")} hint={t("p1_s2_email_for_code_hint")}>
+                  <Input
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    maxLength={120}
+                    value={codeEmail}
+                    onChange={(e) => setCodeEmail(e.target.value)}
+                    className={errors.codeEmail ? "border-destructive" : ""}
+                  />
+                </Field>
+              ) : null}
               <Footer
                 onBack={mode === "login" && startMode !== "login" ? () => setStep("trigger") : mode === "register" ? () => setStep("role") : null}
                 onNext={sendCode}
@@ -379,7 +415,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
             </>
           ) : (
             <>
-              <p className="text-sm">{t("p1_s2_code_sent", { phone: codeSent.phoneMasked })}</p>
+              <p className="text-sm">{t("p1_s2_code_sent", { phone: codeSent.sentTo || codeSent.phoneMasked })}</p>
               {codeSent.devCode ? (
                 <p className="rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
                   {t("p1_s2_test_code", { code: codeSent.devCode })}
@@ -423,7 +459,15 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
             hint={emailRequired ? t("p1_s3_email_required_why") : t("p1_s3_email_why")}
             error={errors.email}
           >
-            <Input type="email" autoComplete="email" maxLength={120} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input
+              type="email"
+              autoComplete="email"
+              maxLength={120}
+              value={email}
+              readOnly={emailLocked}
+              className={emailLocked ? "bg-line/30" : ""}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </Field>
           <Footer onNext={nextFromName} />
           {msg}
