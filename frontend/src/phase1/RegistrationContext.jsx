@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { PHASE1, captureSignupSource } from "./flag";
-import RegistrationModal from "./RegistrationModal";
+const RegistrationModal = lazy(() => import("./RegistrationModal"));
 
 const GUEST_SECONDS = Number(import.meta.env.VITE_P1_GUEST_SECONDS ?? 120);
 const GUEST_SNOOZE_MIN = Number(import.meta.env.VITE_P1_GUEST_SNOOZE_MIN ?? 10);
@@ -97,6 +97,7 @@ export function RegistrationProvider({ children }) {
     <RegistrationContext.Provider value={{ requireAccount, openLogin }}>
       {children}
       {request ? (
+        <Suspense fallback={null}>
         <RegistrationModal
           key={`${request.reason}-${request.startMode}`}
           reason={request.reason}
@@ -105,6 +106,7 @@ export function RegistrationProvider({ children }) {
           onDone={() => close(true)}
           onCancel={() => close(false)}
         />
+        </Suspense>
       ) : null}
     </RegistrationContext.Provider>
   );
