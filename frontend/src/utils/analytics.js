@@ -54,8 +54,18 @@ export function initAnalytics() {
 }
 
 /** Microsoft Clarity (heatmaps / session replays). Only loads when VITE_CLARITY_PROJECT_ID is set at build. */
+function isStaffBrowser() {
+  try {
+    const u = JSON.parse(localStorage.getItem("mmizan_auth_user") || "null");
+    return Boolean(u && /admin/i.test(String(u.role || "")));
+  } catch {
+    return false;
+  }
+}
+
 function initClarity() {
   if (!clarityId || typeof window === "undefined" || window.clarity) return;
+  if (isStaffBrowser()) return;
   if (!/^[a-z0-9]{6,16}$/i.test(clarityId)) return;
   window.clarity = function clarity() {
     (window.clarity.q = window.clarity.q || []).push(arguments);
