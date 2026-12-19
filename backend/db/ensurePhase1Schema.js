@@ -103,6 +103,9 @@ async function ensurePhase1Schema() {
   `);
   await query("CREATE INDEX IF NOT EXISTS idx_search_profiles_user ON search_profiles (user_id)");
 
+  // Code by email: where the code went (registration then uses this verified email).
+  await query("ALTER TABLE phone_otps ADD COLUMN IF NOT EXISTS target_email VARCHAR(254)");
+
   // Alerts v1: which listing was sent to which saved search (never send the same listing twice).
   await query(`
     CREATE TABLE IF NOT EXISTS alert_deliveries (

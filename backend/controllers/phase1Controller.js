@@ -7,7 +7,7 @@ const jwt = require("jsonwebtoken");
 const { query } = require("../db/connection");
 const { normalizeRole } = require("../constants/roles");
 const { normalizePhone, isEthiopianNumber, maskPhone } = require("../utils/phone");
-const { deliverOtp, deliveryMode, channelsAvailable } = require("../utils/otpDelivery");
+const { deliverOtp, deliveryMode, channelsAvailable, maskEmail } = require("../utils/otpDelivery");
 const {
   P1_ROLES,
   EMAIL_REQUIRED_ROLES,
@@ -87,10 +87,31 @@ exports.config = (req, res) => {
 
 exports.requestOtp = async (req, res) => {
   const phone = normalizePhone(req.body?.phone);
-  const channel = ["telegram", "whatsapp"].includes(req.body?.channel) ? req.body.channel : "sms";
+  const channel = ["telegram", "whatsapp", "email"].includes(req.body?.channel) ? req.body.channel : "sms";
   if (!phone) return fail(res, 400, "invalid_phone", "Please enter a valid mobile number.");
   if (!channelsAvailable().includes(channel)) {
     return fail(res, 503, "channel_unavailable", "This channel is not available yet.");
+  }
+
+  // Code by email: existing accounts get it at the email on file, new ones at the email they enter.
+  let targetEmail = null;
+  if (channel === "email") {
+    const [acc] = await query("SELECT email FROM users WHERE phone_e164 = ? LIMIT 1", [phone]);
+    if (acc[0]) {
+      targetEmail = acc[0].email || null;
+      if (!targetEmail) {
+        return fail(res, 400, "no_email_on_file", "This account has no email address. Please choose another way to get the code.");
+      }
+    } else {
+      targetEmail = String(req.body?.email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(targetEmail)) {
+        return fail(res, 400, "email_format", "Please enter a valid email address.", { errors: { email: "email_format" } });
+      }
+      const [dup] = await query("SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1", [targetEmail]);
+      if (dup[0]) {
+        return fail(res, 409, "email_exists", "This email is already used by another account.", { errors: { email: "email_exists" } });
+      }
+    }
   }
 
   const [locks] = await query(
@@ -121,16 +142,16 @@ exports.requestOtp = async (req, res) => {
   const code = newCode();
   let delivery;
   try {
-    delivery = await deliverOtp({ phone, code, channel, language: lang(req.body?.language) });
+    delivery = await deliverOtp({ phone, code, channel, language: lang(req.body?.language), email: targetEmail });
   } catch (err) {
     return fail(res, err.status || 502, "delivery_failed", err.message);
   }
   // Older unused codes for this number stop working once a new one is sent.
   await query("UPDATE phone_otps SET consumed_at = NOW() WHERE phone_e164 = ? AND consumed_at IS NULL", [phone]);
   await query(
-    `INSERT INTO phone_otps (phone_e164, code_hash, channel, expires_at, request_ip)
-     VALUES (?, ?, ?, NOW() + (? || ' minutes')::interval, ?)`,
-    [phone, hashCode(phone, code), channel, String(OTP.validMinutes), clientIp(req)]
+    `INSERT INTO phone_otps (phone_e164, code_hash, channel, expires_at, request_ip, target_email)
+     VALUES (?, ?, ?, NOW() + (? || ' minutes')::interval, ?, ?)`,
+    [phone, hashCode(phone, code), channel, String(OTP.validMinutes), clientIp(req), targetEmail]
   );
 
   const [existing] = await query("SELECT id FROM users WHERE phone_e164 = ? LIMIT 1", [phone]);
@@ -138,6 +159,7 @@ exports.requestOtp = async (req, res) => {
     ok: true,
     phone,
     phoneMasked: maskPhone(phone),
+    sentTo: channel === "email" ? maskEmail(targetEmail) : maskPhone(phone),
     channel,
     expiresInMinutes: OTP.validMinutes,
     accountExists: Boolean(existing[0]),
@@ -181,12 +203,22 @@ exports.verifyOtp = async (req, res) => {
   const [users] = await query("SELECT * FROM users WHERE phone_e164 = ? LIMIT 1", [phone]);
   if (users[0]) {
     if (users[0].is_active === false) return fail(res, 403, "inactive", "This account is deactivated.");
-    await query("UPDATE users SET last_login_at = NOW() WHERE id = ?", [users[0].id]);
+    // A code received on the phone itself proves the number (accounts created via email code get it here).
+    const phoneProof = otp.channel !== "email" && !users[0].phone_verified_at;
+    await query(
+      `UPDATE users SET last_login_at = NOW()${phoneProof ? ", phone_verified_at = NOW()" : ""}${otp.channel === "email" && !users[0].email_verified_at ? ", email_verified_at = NOW()" : ""} WHERE id = ?`,
+      [users[0].id]
+    );
     const session = await tokenFor(users[0]);
     return res.json({ status: "login", ...session });
   }
-  const registrationToken = jwt.sign({ purpose: "p1_register", phone }, secret(), { expiresIn: "30m" });
-  return res.json({ status: "register", phone, registrationToken });
+  const via = otp.channel === "email" ? "email" : "phone";
+  const registrationToken = jwt.sign(
+    { purpose: "p1_register", phone, via, ...(via === "email" ? { email: otp.target_email } : {}) },
+    secret(),
+    { expiresIn: "30m" }
+  );
+  return res.json({ status: "register", phone, via, ...(via === "email" ? { email: otp.target_email } : {}), registrationToken });
 };
 
 // ---------- registration (steps 1–4 in one call, step 5 via role endpoints) ----------
@@ -238,7 +270,7 @@ exports.register = async (req, res) => {
   const language = lang(req.body?.language);
   const roles = readRoles(req.body?.roles);
   const fullName = String(req.body?.fullName || "").trim().replace(/\s+/g, " ");
-  const email = String(req.body?.email || "").trim().toLowerCase();
+  const email = reg.via === "email" && reg.email ? String(reg.email).toLowerCase() : String(req.body?.email || "").trim().toLowerCase();
   const consents = req.body?.consents && typeof req.body.consents === "object" ? req.body.consents : {};
 
   const errors = {};
@@ -260,8 +292,8 @@ exports.register = async (req, res) => {
   const [first, ...rest] = fullName.split(" ");
   const [created] = await query(
     `INSERT INTO users (email, password_hash, role, first_name, last_name, phone, phone_e164, phone_verified_at,
-                        full_name, language, signup_source, last_login_at)
-     VALUES (?, NULL, ?, ?, ?, ?, ?, NOW(), ?, ?, ?::jsonb, NOW())
+                        email_verified_at, full_name, language, signup_source, last_login_at)
+     VALUES (?, NULL, ?, ?, ?, ?, ?, ${reg.via === "email" ? "NULL" : "NOW()"}, ${reg.via === "email" ? "NOW()" : "NULL"}, ?, ?, ?::jsonb, NOW())
      RETURNING *`,
     [
       email || null,
@@ -555,7 +587,7 @@ exports.adminAlertRequests = async (req, res) => {
                 ORDER BY s.updated_at DESC)
               FROM search_profiles s WHERE s.user_id = u.id), '[]'::json) AS searches
      FROM users u
-     WHERE u.phone_verified_at IS NOT NULL
+     WHERE (u.phone_verified_at IS NOT NULL OR u.email_verified_at IS NOT NULL)
      ORDER BY u.created_at DESC
      LIMIT ?`,
     [limit]

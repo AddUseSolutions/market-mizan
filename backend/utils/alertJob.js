@@ -42,7 +42,7 @@ async function loadRecipients({ userId } = {}) {
      SELECT u.id, u.full_name, u.first_name, u.email, u.language
      FROM users u
      JOIN latest l ON l.user_id = u.id AND l.consent_type = 'channel_email' AND l.granted
-     WHERE u.phone_verified_at IS NOT NULL AND u.email IS NOT NULL AND u.email <> ''
+     WHERE (u.phone_verified_at IS NOT NULL OR u.email_verified_at IS NOT NULL) AND u.email IS NOT NULL AND u.email <> ''
        AND COALESCE(u.is_active, TRUE) ${userId ? "AND u.id = ?" : ""}`,
     userId ? [userId] : []
   );
