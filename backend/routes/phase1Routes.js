@@ -28,6 +28,10 @@ router.post("/register", registerLimiter, wrap(c.register));
 
 router.get("/me", requireAuth, wrap(c.me));
 router.get("/admin/alert-requests", requireAuth, requireAdmin, wrap(c.adminAlertRequests));
+router.post("/admin/alerts/run", requireAuth, requireAdmin, wrap(c.adminRunAlerts));
+router.get("/admin/alerts/preview/:userId", requireAuth, requireAdmin, wrap(c.adminAlertPreview));
+router.get("/alerts/unsubscribe", wrap(c.alertsUnsubscribe));
+router.post("/alerts/unsubscribe", wrap(c.alertsUnsubscribe));
 router.patch("/me", requireAuth, wrap(c.updateMe));
 router.put("/me/roles/:role", requireAuth, wrap(c.upsertRole));
 router.post("/me/consents", requireAuth, wrap(c.setConsent));

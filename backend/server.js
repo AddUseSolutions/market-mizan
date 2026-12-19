@@ -128,7 +128,10 @@ app.use(errorHandler);
     await ensureHolisticLeadsSchema();
     await ensureSourcesSeed();
     await ensureMediaSchema();
-    if (phase1Enabled) await require("./db/ensurePhase1Schema").ensurePhase1Schema();
+    if (phase1Enabled) {
+      await require("./db/ensurePhase1Schema").ensurePhase1Schema();
+      require("./utils/alertJob").startAlertScheduler();
+    }
     const { ensureAnalyticsSchema, purgeOldAnalytics } = require("./utils/analyticsStore");
     ensureAnalyticsSchema()
       .then(() => {
