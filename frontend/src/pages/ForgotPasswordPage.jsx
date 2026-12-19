@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
     setState("sending");
     setError("");
     try {
-      await api.post("/auth/forgot-password", { email: email.trim() });
+      await api.post("/auth/forgot-password", { identifier: email.trim() });
       setState("sent");
     } catch (err) {
       setError(err?.response?.data?.message || "Something went wrong. Please try again.");
@@ -33,8 +33,8 @@ export default function ForgotPasswordPage() {
           {state === "sent" ? (
             <div className="mt-5 space-y-4" role="status">
               <p className="text-sm leading-relaxed text-brand-deep">
-                If an account exists for <strong>{email.trim()}</strong>, we just sent a link to choose a new password.
-                It is valid for 60 minutes. Check your spam folder too.
+                If an account exists for <strong>{email.trim()}</strong>, we just sent a link to choose a new password
+                to the email address of that account. It is valid for 60 minutes. Check your spam folder too.
               </p>
               <Link to="/login" className="inline-block text-sm font-semibold text-primary hover:underline">
                 Back to login
@@ -43,18 +43,19 @@ export default function ForgotPasswordPage() {
           ) : (
             <form className="mt-5 space-y-4" onSubmit={submit}>
               <p className="text-sm leading-relaxed text-muted">
-                Enter the email of your account. We send you a link to choose a new password.
+                Enter your phone number or the email of your account. We send a link to choose a new password to the
+                email address of your account. No email on your account? Log in with a code instead.
               </p>
               <label className="flex flex-col gap-1.5 text-sm">
-                <span className="font-semibold text-brand-deep">{t("loginEmail")}</span>
+                <span className="font-semibold text-brand-deep">Phone number or email</span>
                 <input
-                  type="email"
+                  type="text"
                   required
-                  autoComplete="email"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="rounded-xl border border-line bg-white px-3 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  placeholder="name@example.com"
+                  placeholder="0911 234 567 or name@example.com"
                 />
               </label>
               {error ? <p className="text-sm text-destructive">{error}</p> : null}

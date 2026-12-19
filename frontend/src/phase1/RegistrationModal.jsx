@@ -36,6 +36,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
   const [verifiedPhone, setVerifiedPhone] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [consents, setConsents] = useState({ terms: false, marketing: false });
   const [profile, setProfile] = useState(EMPTY_SEARCH);
   const [errors, setErrors] = useState({});
@@ -155,6 +156,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
     if (fullName.trim().length < 2 || fullName.trim().length > 80) errs.fullName = "name_length";
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) errs.email = "email_format";
     if (!email && emailRequired) errs.email = "email_required";
+    if (password && password.length < 8) errs.password = "password_short";
     setErrors(errs);
     if (!Object.keys(errs).length) setStep("consent");
   }
@@ -167,6 +169,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
     setBusy(true);
     try {
       const r = await api.post("/p1/register", {
+        ...(password ? { password } : {}),
         registrationToken: regToken,
         fullName: fullName.trim(),
         email: email.trim(),
@@ -467,6 +470,15 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
               readOnly={emailLocked}
               className={emailLocked ? "bg-line/30" : ""}
               onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
+          <Field label={t("p1_s3_password")} hint={t("p1_s3_password_hint")} error={errors.password}>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              maxLength={128}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </Field>
           <Footer onNext={nextFromName} />

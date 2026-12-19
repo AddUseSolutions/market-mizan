@@ -67,6 +67,8 @@ export const P1_EN = {
   p1_s3_name: "Full name",
   p1_s3_email: "Email",
   p1_s3_email_optional: "Email (optional)",
+  p1_s3_password: "Password (optional)",
+  p1_s3_password_hint: "Set one to log in later with your phone number or email and password. You can always log in with a code too.",
   p1_s3_email_why: "We use your email for listing alerts and your newsletter.",
   p1_s3_email_required_why: "Professionals and users outside Ethiopia need an email address.",
 
@@ -189,6 +191,7 @@ export const P1_EN = {
   p1_err_email_format: "Please check the email format.",
   p1_err_email_exists: "This email is already used by another account.",
   p1_err_name_length: "Please enter your full name (2–80 characters).",
+  p1_err_password_short: "The password needs at least 8 characters.",
   p1_err_max_lt_min: "Max must be at least min.",
   p1_err_pick_one: "Pick at least one.",
 
@@ -302,6 +305,8 @@ export const P1_AM = {
   p1_s3_name: "ሙሉ ስም",
   p1_s3_email: "ኢሜይል",
   p1_s3_email_optional: "ኢሜይል (አማራጭ)",
+  p1_s3_password: "የይለፍ ቃል (አማራጭ)",
+  p1_s3_password_hint: "በኋላ በስልክ ቁጥርዎ ወይም በኢሜይልዎና በይለፍ ቃል ለመግባት ያስቀምጡ። ሁልጊዜ በኮድም መግባት ይችላሉ።",
   p1_s3_email_why: "ኢሜይልዎን ለማስታወቂያ ማሳወቂያዎችና ለዜና መጽሔትዎ እንጠቀምበታለን።",
   p1_s3_email_required_why: "ባለሙያዎችና ከኢትዮጵያ ውጭ ያሉ ተጠቃሚዎች ኢሜይል ያስፈልጋቸዋል።",
 
@@ -424,6 +429,7 @@ export const P1_AM = {
   p1_err_email_format: "እባክዎ የኢሜይሉን አጻጻፍ ያረጋግጡ።",
   p1_err_email_exists: "ይህ ኢሜይል በሌላ መለያ ጥቅም ላይ ውሏል።",
   p1_err_name_length: "እባክዎ ሙሉ ስምዎን ያስገቡ (2–80 ፊደላት)።",
+  p1_err_password_short: "የይለፍ ቃሉ ቢያንስ 8 ፊደላት ያስፈልገዋል።",
   p1_err_max_lt_min: "ከፍተኛው ቢያንስ ከዝቅተኛው እኩል መሆን አለበት።",
   p1_err_pick_one: "ቢያንስ አንድ ይምረጡ።",
 

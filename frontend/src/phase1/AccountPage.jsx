@@ -22,6 +22,54 @@ function Block({ title, hint, children, id }) {
   );
 }
 
+function PasswordBlock({ hasPassword, onSaved }) {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [state, setState] = useState({ busy: false, msg: "", ok: false });
+
+  async function save() {
+    if (next.length < 8) return setState({ busy: false, ok: false, msg: "The password needs at least 8 characters." });
+    setState({ busy: true, msg: "", ok: false });
+    try {
+      await api.post("/auth/password", { password: next, ...(hasPassword ? { currentPassword: current } : {}) });
+      setCurrent("");
+      setNext("");
+      setState({ busy: false, ok: true, msg: "Saved. You can now log in with your phone number or email and this password." });
+      onSaved();
+    } catch (e) {
+      setState({ busy: false, ok: false, msg: e.response?.data?.message || "Could not save the password." });
+    }
+  }
+
+  return (
+    <Block id="password" title={hasPassword ? "Change password" : "Set a password"}>
+      <p className="mb-3 text-sm text-muted">
+        {hasPassword
+          ? "Log in with your phone number or email and your password, or with a code."
+          : "Optional: with a password you can log in with your phone number or email and password, without waiting for a code."}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {hasPassword ? (
+          <Field label="Current password">
+            <Input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+          </Field>
+        ) : null}
+        <Field label={hasPassword ? "New password" : "Password"} hint="At least 8 characters">
+          <Input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+        </Field>
+      </div>
+      {state.msg ? (
+        <p className={`mt-3 text-sm ${state.ok ? "text-success" : "text-destructive"}`} role={state.ok ? "status" : "alert"}>
+          {state.msg}
+        </p>
+      ) : null}
+      <Button className="mt-4" onClick={save} disabled={state.busy || !next}>
+        {state.busy ? "Saving…" : "Save password"}
+      </Button>
+    </Block>
+  );
+}
+
 export default function AccountPage() {
   const { t, setLanguage } = useLanguage();
   const { isAuthenticated, logout } = useAuth();
@@ -83,6 +131,11 @@ export default function AccountPage() {
           <Button className="mt-6" size="lg" onClick={() => openLogin()}>
             {t("p1_have_account")}
           </Button>
+          <p className="mt-4 text-sm">
+            <a href="/login" className="font-medium text-primary underline">
+              Log in with phone number or email and password
+            </a>
+          </p>
         </Container>
       </Section>
     );
@@ -182,6 +235,7 @@ export default function AccountPage() {
               {saved === "details" ? <span className="text-sm text-primary">{t("p1_s5_saved")}</span> : null}
             </div>
           </Block>
+          <PasswordBlock hasPassword={Boolean(data.user.hasPassword)} onSaved={() => setData({ ...data, user: { ...data.user, hasPassword: true } })} />
 
           <Block title={t("p1_account_roles")}>
             <ul className="flex flex-col gap-3">

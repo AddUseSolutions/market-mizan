@@ -7,8 +7,10 @@ import { IconArrowRight } from "../components/icons/HeroIcons";
 import { cn } from "../utils/cn";
 
 import { ROLES, hasAnyRole } from "../constants/roles";
+import { PHASE1 } from "../phase1/flag";
+import { useRegistration } from "../phase1/RegistrationContext";
 
-const LOGIN_INIT = { email: "", password: "" };
+const LOGIN_INIT = { identifier: "", password: "" };
 const REGISTER_INIT = { email: "", role: "STANDARD_USER", password: "" };
 const DASHBOARD_ROLES = [ROLES.ADMIN, ROLES.AGENCY_BROKER, ROLES.PREMIUM_BUYER, ROLES.PRIVATE_LANDLORD];
 
@@ -147,6 +149,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useAuth();
+  const { requireAccount, openLogin } = useRegistration();
   const nextPath = location.state?.from
     ? `${location.state.from.pathname || "/"}${location.state.from.search || ""}`
     : "/";
@@ -156,7 +159,7 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      const nextUser = await auth.loginWithPassword(loginData);
+      const nextUser = await auth.loginWithPassword({ identifier: loginData.identifier.trim(), password: loginData.password });
       const dest = location.state?.from
         ? nextPath
         : hasAnyRole(nextUser, ...DASHBOARD_ROLES)
@@ -231,15 +234,15 @@ export default function LoginPage() {
 
             {mode === "login" ? (
               <form className="flex flex-col gap-5" onSubmit={submitLogin}>
-                <IconField label={t("loginEmail")} icon={IconMail}>
+                <IconField label={PHASE1 ? "Phone number or email" : t("loginEmail")} icon={IconMail}>
                   <input
                     required
-                    type="email"
+                    type={PHASE1 ? "text" : "email"}
                     className={fieldInputClass}
-                    placeholder={t("emailPlaceholder")}
-                    value={loginData.email}
-                    onChange={(e) => setLoginData((p) => ({ ...p, email: e.target.value }))}
-                    autoComplete="email"
+                    placeholder={PHASE1 ? "0911 234 567 or name@example.com" : t("emailPlaceholder")}
+                    value={loginData.identifier}
+                    onChange={(e) => setLoginData((p) => ({ ...p, identifier: e.target.value }))}
+                    autoComplete="username"
                   />
                 </IconField>
 
@@ -280,7 +283,24 @@ export default function LoginPage() {
 
                 {error ? <p className="text-sm text-destructive">{error}</p> : null}
                 <SubmitButton loading={loading} waitLabel={t("loginPleaseWait")}>{t("loginTitle")}</SubmitButton>
+                {PHASE1 ? (
+                  <button type="button" className="text-center text-sm font-medium text-primary hover:underline" onClick={() => openLogin()}>
+                    No password yet? Log in with a code
+                  </button>
+                ) : null}
               </form>
+            ) : PHASE1 ? (
+              <div className="flex flex-col gap-4 text-sm text-muted">
+                <p>Create your free account with your phone number. It takes 2 minutes, and you can set a password for later logins.</p>
+                <SubmitButton
+                  type="button"
+                  onClick={async () => {
+                    if (await requireAccount("generic")) navigate(nextPath, { replace: true });
+                  }}
+                >
+                  {t("loginCreateAccount")}
+                </SubmitButton>
+              </div>
             ) : (
               <form className="flex flex-col gap-5" onSubmit={submitRegister}>
                 <IconField label={t("loginEmail")} icon={IconMail}>

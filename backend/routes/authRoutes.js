@@ -1,6 +1,6 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
-const { register, login, me, listRoles, setPasswordFromInvite, validateInviteToken, forgotPassword } = require("../controllers/authController");
+const { register, login, me, listRoles, setPasswordFromInvite, validateInviteToken, forgotPassword, changePassword } = require("../controllers/authController");
 const { requireAuth } = require("../middleware/auth");
 
 const router = express.Router();
@@ -27,6 +27,7 @@ const resetLimiter = rateLimit({
 router.post("/auth/forgot-password", resetLimiter, forgotPassword);
 router.get("/auth/invite/validate", validateInviteToken);
 router.get("/auth/me", requireAuth, me);
+router.post("/auth/password", authLimiter, requireAuth, changePassword);
 router.get("/auth/roles", listRoles);
 
 module.exports = router;

@@ -164,14 +164,32 @@ async function register(req, res, next) {
   }
 }
 
+/** Finds an account by email or by phone number (any common format, Ethiopian default). */
+async function findUserByIdentifier(raw) {
+  const value = String(raw || "").trim();
+  if (!value) return null;
+  if (value.includes("@")) return findUserByEmail(normalizeEmail(value));
+  const { normalizePhone } = require("../utils/phone");
+  const phone = normalizePhone(value);
+  if (!phone) return null;
+  const [rows] = await query("SELECT * FROM users WHERE phone_e164 = ? LIMIT 1", [phone]);
+  return rows[0] || null;
+}
+
 async function login(req, res, next) {
   try {
-    const email = normalizeEmail(req.body?.email);
+    const identifier = req.body?.identifier ?? req.body?.email;
     const password = String(req.body?.password || "");
-    const user = await findUserByEmail(email);
+    const user = await findUserByIdentifier(identifier);
+    const failMsg = "Login failed. Check your phone number or email and your password.";
 
     if (!user || !user.password_hash) {
-      return res.status(401).json({ message: "Login failed. Check email and password." });
+      return res.status(401).json({
+        message: user && !user.password_hash
+          ? "This account has no password yet. Log in with a code, then set a password in your account."
+          : failMsg,
+        code: user && !user.password_hash ? "no_password" : "login_failed"
+      });
     }
     if (user.is_active === false || user.is_active === 0) {
       return res.status(403).json({ message: "Account disabled." });
@@ -179,7 +197,7 @@ async function login(req, res, next) {
 
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) {
-      return res.status(401).json({ message: "Login failed. Check email and password." });
+      return res.status(401).json({ message: failMsg, code: "login_failed" });
     }
 
     const payload = buildTokenPayload(user);
@@ -242,14 +260,21 @@ async function setPasswordFromInvite(req, res, next) {
 const RESET_MINUTES = 60;
 
 /**
- * POST /auth/forgot-password { email }
- * Always answers the same way so it cannot be used to find out which emails have accounts.
+ * POST /auth/forgot-password { identifier } (phone number or email; { email } still works)
+ * The reset link always goes to the email address of the account.
+ * Always answers the same way so it cannot be used to find out which accounts exist.
  */
 async function forgotPassword(req, res, next) {
   try {
-    const email = String(req.body?.email || "").trim().toLowerCase();
-    const generic = { ok: true, message: "If an account exists for this email, we sent a reset link." };
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
+    const raw = String(req.body?.identifier ?? req.body?.email ?? "").trim();
+    const generic = { ok: true, message: "If an account with an email address exists, we sent a reset link to that email." };
+    if (!raw || raw.length > 255) return res.json(generic);
+    let email = raw.toLowerCase();
+    if (!raw.includes("@")) {
+      const acc = await findUserByIdentifier(raw);
+      email = acc?.email ? String(acc.email).toLowerCase() : "";
+    }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.json(generic);
     }
     const { query } = require("../db/connection");
@@ -274,6 +299,27 @@ async function forgotPassword(req, res, next) {
       if (!result.ok) console.warn("Password reset email failed:", result.reason);
     }
     res.json(generic);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /auth/password { password, currentPassword? } — signed-in users set or change their password.
+ * Accounts created with a login code have no password yet and may set one without the current one.
+ */
+async function changePassword(req, res, next) {
+  try {
+    const password = String(req.body?.password || "");
+    if (password.length < 8) return res.status(400).json({ message: "Password must be at least 8 characters.", code: "too_short" });
+    const user = await findUserById(req.user.id);
+    if (!user) return res.status(404).json({ message: "Account not found." });
+    if (user.password_hash) {
+      const ok = await bcrypt.compare(String(req.body?.currentPassword || ""), user.password_hash);
+      if (!ok) return res.status(400).json({ message: "Your current password is not correct.", code: "wrong_current" });
+    }
+    await setUserPassword(user.id, password);
+    res.json({ ok: true });
   } catch (error) {
     next(error);
   }
@@ -304,5 +350,6 @@ module.exports = {
   setPasswordFromInvite,
   validateInviteToken,
   forgotPassword,
+  changePassword,
   buildTokenPayload
 };
