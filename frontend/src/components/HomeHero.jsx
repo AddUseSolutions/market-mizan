@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { PHASE1 } from "../phase1/flag";
+import { useRegistration } from "../phase1/RegistrationContext";
 import { useLanguage } from "../context/LanguageContext";
 import HeroSearchCard from "./HeroSearchCard";
 import { cn } from "../utils/cn";
@@ -45,6 +47,8 @@ export default function HomeHero({
   compact = false
 }) {
   const { t, lang } = useLanguage();
+  const { requireAccount } = useRegistration();
+  const navigate = useNavigate();
 
   return (
     <section
@@ -93,6 +97,18 @@ export default function HomeHero({
               <IconCloudUpload size={18} />
               {t("heroUploadCta")}
             </Link>
+            {PHASE1 ? (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (await requireAccount("alerts", { role: "seeker" })) navigate("/account#search");
+                }}
+                className="mt-2 inline-flex min-w-[200px] items-center justify-center gap-2 rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-primary shadow-soft transition-colors hover:bg-white/90 sm:ml-2 sm:min-w-[240px]"
+                title={t("p1_get_alerts_hint")}
+              >
+                🔔 {t("p1_get_alerts")}
+              </button>
+            ) : null}
           </>
         ) : null}
 
