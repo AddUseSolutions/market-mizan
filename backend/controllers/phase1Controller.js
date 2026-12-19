@@ -545,6 +545,8 @@ exports.adminAlertRequests = async (req, res) => {
             COALESCE((SELECT array_agg(REPLACE(l.consent_type, 'channel_', '')) FROM latest l
                       WHERE l.user_id = u.id AND l.granted AND l.consent_type LIKE 'channel\\_%'), '{}') AS channels,
             COALESCE((SELECT l.granted FROM latest l WHERE l.user_id = u.id AND l.consent_type = 'marketing'), FALSE) AS marketing,
+            (SELECT COUNT(*)::int FROM alert_deliveries d WHERE d.user_id = u.id) AS alerts_sent,
+            (SELECT MAX(d.sent_at) FROM alert_deliveries d WHERE d.user_id = u.id) AS last_alert_at,
             COALESCE((SELECT json_agg(json_build_object(
                 'mode', s.mode, 'types', s.property_types, 'areas', s.areas,
                 'bedroomsMin', s.bedrooms_min, 'bedroomsMax', s.bedrooms_max,
@@ -571,4 +573,50 @@ exports.adminAlertRequests = async (req, res) => {
     },
     users: rows
   });
+};
+
+// ---------- alerts v1 ----------
+exports.adminRunAlerts = async (req, res) => {
+  const { runAlerts, alertsEnabled } = require("../utils/alertJob");
+  const dryRun = req.body?.dryRun !== false;
+  if (!dryRun && !alertsEnabled()) {
+    return fail(res, 409, "alerts_disabled", "Alerts are switched off in this environment (ALERTS_ENABLED).");
+  }
+  const result = await runAlerts({ dryRun, force: !dryRun });
+  res.json({ dryRun, ...result });
+};
+
+exports.adminAlertPreview = async (req, res) => {
+  const { matchesForUser, loadCandidates, buildAlertEmail } = require("../utils/alertJob");
+  const userId = Number(req.params.userId);
+  const [rows] = await query("SELECT id, full_name, first_name, email FROM users WHERE id = ? LIMIT 1", [userId]);
+  if (!rows[0]) return fail(res, 404, "not_found", "User not found.");
+  const days = Math.min(Math.max(Number(req.query.days) || 14, 1), 60);
+  const candidates = await loadCandidates(days);
+  const { profiles, items } = await matchesForUser(rows[0], candidates, { includeSent: true });
+  if (req.query.format === "html") {
+    const mail = items.length ? buildAlertEmail(rows[0], items) : null;
+    res.type("html").send(mail ? mail.html : `<p style="font-family:Arial">No matching listings in the last ${days} days for this user's saved searches.</p>`);
+    return;
+  }
+  res.json({ searches: profiles.length, days, matches: items.map((i) => ({ id: i.property.id, title: i.property.title })) });
+};
+
+exports.alertsUnsubscribe = async (req, res) => {
+  const { verifyUnsubscribe } = require("../utils/alertJob");
+  const userId = Number(req.query.u || req.body?.u);
+  const token = String(req.query.t || req.body?.t || "");
+  if (!userId || !verifyUnsubscribe(userId, token)) {
+    return res.status(400).type("html").send('<p style="font-family:Arial">This link is not valid. Please change your alerts in your Mizan account.</p>');
+  }
+  await query(
+    `INSERT INTO consent_log (user_id, consent_type, granted, text_version, source_channel, ip, user_agent)
+     VALUES (?, 'channel_email', FALSE, 'unsubscribe-link', 'email', ?, ?)`,
+    [userId, String(req.ip || "").slice(0, 64), String(req.get("user-agent") || "").slice(0, 300)]
+  );
+  res
+    .type("html")
+    .send(
+      '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><div style="font-family:Arial;max-width:480px;margin:48px auto;padding:0 16px;color:#0f172a"><h1 style="font-size:20px">You will not get alert emails anymore.</h1><p>You can switch them on again any time in your <a href="https://mmizan.com/account">Mizan account</a>.</p></div>'
+    );
 };

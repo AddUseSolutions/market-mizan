@@ -102,6 +102,28 @@ async function ensurePhase1Schema() {
     )
   `);
   await query("CREATE INDEX IF NOT EXISTS idx_search_profiles_user ON search_profiles (user_id)");
+
+  // Alerts v1: which listing was sent to which saved search (never send the same listing twice).
+  await query(`
+    CREATE TABLE IF NOT EXISTS alert_deliveries (
+      id SERIAL PRIMARY KEY,
+      user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      search_profile_id INT NOT NULL REFERENCES search_profiles(id) ON DELETE CASCADE,
+      property_id INT NOT NULL,
+      channel VARCHAR(20) NOT NULL,
+      sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (search_profile_id, property_id)
+    )
+  `);
+  await query("CREATE INDEX IF NOT EXISTS idx_alert_deliveries_user ON alert_deliveries (user_id, sent_at DESC)");
+  await query(`
+    CREATE TABLE IF NOT EXISTS alert_runs (
+      run_date DATE PRIMARY KEY,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      finished_at TIMESTAMPTZ,
+      summary JSONB
+    )
+  `);
 }
 
 module.exports = { ensurePhase1Schema };

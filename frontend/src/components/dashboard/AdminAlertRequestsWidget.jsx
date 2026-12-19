@@ -54,6 +54,35 @@ export default function AdminAlertRequestsWidget() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [onlyAlerts, setOnlyAlerts] = useState(true);
+  const [runInfo, setRunInfo] = useState("");
+
+  async function testRun() {
+    setRunInfo("Checking…");
+    try {
+      const r = await api.post("/p1/admin/alerts/run", { dryRun: true });
+      const d = r.data;
+      setRunInfo(
+        `Test run (nothing sent): ${d.recipients} users with email alerts, ${d.preview?.length || 0} would get an email today, ${d.candidates} new listings checked.`
+      );
+    } catch (e) {
+      setRunInfo(e.response?.data?.message || "Test run failed.");
+    }
+  }
+
+  async function preview(userId) {
+    const w = window.open("", "_blank");
+    try {
+      const r = await api.get(`/p1/admin/alerts/preview/${userId}`, { params: { format: "html", days: 14 }, responseType: "text" });
+      if (w) {
+        w.document.open();
+        w.document.write(r.data);
+        w.document.close();
+      }
+    } catch {
+      if (w) w.close();
+      setRunInfo("Preview failed.");
+    }
+  }
 
   async function load() {
     setError("");
@@ -94,12 +123,16 @@ export default function AdminAlertRequestsWidget() {
           <Button variant="secondary" size="sm" onClick={load}>
             Refresh
           </Button>
+          <Button variant="secondary" size="sm" onClick={testRun}>
+            Test run
+          </Button>
           <Button variant="secondary" size="sm" onClick={download} disabled={!users.length}>
             Download CSV
           </Button>
         </div>
       </div>
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
+      {runInfo ? <p className="mt-3 text-sm text-brand-deep">{runInfo}</p> : null}
       {data ? (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -137,6 +170,7 @@ export default function AdminAlertRequestsWidget() {
                   <th className="px-3 py-2">Roles</th>
                   <th className="px-3 py-2">Alerts via</th>
                   <th className="px-3 py-2">Looking for</th>
+                  <th className="px-3 py-2">Alerts sent</th>
                 </tr>
               </thead>
               <tbody>
@@ -160,11 +194,20 @@ export default function AdminAlertRequestsWidget() {
                             ))
                           : <span className="text-muted">No search saved yet</span>}
                       </td>
+                      <td className="whitespace-nowrap px-3 py-2">
+                        <div>{u.alerts_sent || 0}</div>
+                        {u.last_alert_at ? <div className="text-xs text-muted">last {new Date(u.last_alert_at).toLocaleDateString()}</div> : null}
+                        {(u.searches || []).length ? (
+                          <button type="button" className="mt-1 text-xs font-semibold text-primary underline" onClick={() => preview(u.id)}>
+                            Preview email
+                          </button>
+                        ) : null}
+                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={6} className="px-3 py-6 text-center text-muted">
+                    <td colSpan={7} className="px-3 py-6 text-center text-muted">
                       No alert requests yet.
                     </td>
                   </tr>
