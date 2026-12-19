@@ -26,8 +26,8 @@ function escapeHtml(s) {
 }
 
 function shellHtml(template, { id, title, blurb, canonicalId }) {
-  const pageTitle = `${title || "Home"} — Market Mizan`;
-  const description = (blurb || `${title || "Listing"} on Market Mizan, Addis Ababa.`).replace(/\s+/g, " ").trim().slice(0, 160);
+  const pageTitle = `${title || "Home"} — Mizan`;
+  const description = (blurb || `${title || "Listing"} on Mizan, Addis Ababa.`).replace(/\s+/g, " ").trim().slice(0, 160);
   const url = `${siteUrl}/property/${encodeURIComponent(canonicalId || id)}`;
   let html = template;
   html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(pageTitle)}</title>`);
