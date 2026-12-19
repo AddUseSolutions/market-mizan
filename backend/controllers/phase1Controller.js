@@ -1,3 +1,4 @@
+const bcrypt = require("bcryptjs");
 /**
  * Phase 1: phone-first registration, roles, consents, search profiles.
  * Mounted under /api/p1 when PHASE1_ENABLED=true.
@@ -272,8 +273,10 @@ exports.register = async (req, res) => {
   const fullName = String(req.body?.fullName || "").trim().replace(/\s+/g, " ");
   const email = reg.via === "email" && reg.email ? String(reg.email).toLowerCase() : String(req.body?.email || "").trim().toLowerCase();
   const consents = req.body?.consents && typeof req.body.consents === "object" ? req.body.consents : {};
+  const password = String(req.body?.password || "");
 
   const errors = {};
+  if (password && password.length < 8) errors.password = "password_short";
   if (!roles.length) errors.roles = "pick_role";
   if (fullName.length < 2 || fullName.length > 80) errors.fullName = "name_length";
   const emailRequired = roles.some((r) => EMAIL_REQUIRED_ROLES.includes(r)) || !isEthiopianNumber(phone);
@@ -293,10 +296,11 @@ exports.register = async (req, res) => {
   const [created] = await query(
     `INSERT INTO users (email, password_hash, role, first_name, last_name, phone, phone_e164, phone_verified_at,
                         email_verified_at, full_name, language, signup_source, last_login_at)
-     VALUES (?, NULL, ?, ?, ?, ?, ?, ${reg.via === "email" ? "NULL" : "NOW()"}, ${reg.via === "email" ? "NOW()" : "NULL"}, ?, ?, ?::jsonb, NOW())
+     VALUES (?, ?, ?, ?, ?, ?, ?, ${reg.via === "email" ? "NULL" : "NOW()"}, ${reg.via === "email" ? "NOW()" : "NULL"}, ?, ?, ?::jsonb, NOW())
      RETURNING *`,
     [
       email || null,
+      password ? await bcrypt.hash(password, 10) : null,
       LEGACY_ROLE_FOR[roles[0]],
       first.slice(0, 100),
       rest.join(" ").slice(0, 100) || "",
@@ -371,6 +375,7 @@ function publicUser(u) {
     fullName: u.full_name,
     email: u.email,
     emailVerified: Boolean(u.email_verified_at),
+    hasPassword: Boolean(u.password_hash),
     phone: u.phone_e164,
     language: u.language || "en",
     createdAt: u.created_at
