@@ -78,6 +78,8 @@ exports.config = (req, res) => {
     enabled: true,
     otpMode: deliveryMode(),
     channels: channelsAvailable(),
+    // Alert channels that actually send today (others are stored as consent and switched on later).
+    alertChannels: require("../utils/alertJob").alertsEnabled() || deliveryMode() === "mock" ? ["email"] : [],
     roles: P1_ROLES,
     consentVersion: CONSENT_TEXT_VERSION,
     otp: OTP

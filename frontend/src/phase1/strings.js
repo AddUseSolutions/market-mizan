@@ -84,6 +84,8 @@ export const P1_EN = {
   p1_consent_channel_whatsapp: "WhatsApp",
   p1_consent_channel_sms: "SMS",
   p1_consent_channel_email: "Email",
+  p1_soon: "coming soon",
+  p1_s4_email_now_hint: "Right now we send alerts by email. Tick Email to get matching homes straight away; the other channels start soon.",
 
   p1_s5_title: "Your profile",
   p1_s5_saved: "Saved",
@@ -322,6 +324,8 @@ export const P1_AM = {
   p1_consent_channel_whatsapp: "ዋትስአፕ",
   p1_consent_channel_sms: "SMS",
   p1_consent_channel_email: "ኢሜይል",
+  p1_soon: "በቅርቡ",
+  p1_s4_email_now_hint: "አሁን ማሳወቂያዎችን በኢሜይል እንልካለን። ተስማሚ ቤቶችን ወዲያውኑ ለማግኘት ኢሜይልን ይምረጡ፤ ሌሎቹ በቅርቡ ይጀምራሉ።",
 
   p1_s5_title: "መገለጫዎ",
   p1_s5_saved: "ተቀምጧል",

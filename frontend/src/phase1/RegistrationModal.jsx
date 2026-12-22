@@ -503,12 +503,21 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
             <div>
               <div className="mb-2 text-sm font-semibold text-primary">{t("p1_s4_channels")}</div>
               <div className="grid grid-cols-2 gap-2">
-                {CHANNELS.map((ch) => (
-                  <Check key={ch} checked={consents[ch]} onChange={(v) => setConsents((c) => ({ ...c, [ch]: v }))}>
-                    {t(`p1_consent_${ch}`)}
-                  </Check>
-                ))}
+                {CHANNELS.map((ch) => {
+                  const live = !config?.alertChannels || config.alertChannels.includes(ch.replace("channel_", ""));
+                  return (
+                    <Check key={ch} checked={consents[ch]} onChange={(v) => setConsents((c) => ({ ...c, [ch]: v }))}>
+                      {t(`p1_consent_${ch}`)}
+                      {live ? null : <span className="ml-1 text-xs text-muted">({t("p1_soon")})</span>}
+                    </Check>
+                  );
+                })}
               </div>
+              {config?.alertChannels?.length &&
+              !config.alertChannels.some((c) => consents[`channel_${c}`]) &&
+              CHANNELS.some((ch) => consents[ch]) ? (
+                <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{t("p1_s4_email_now_hint")}</p>
+              ) : null}
             </div>
             <Check checked={consents.marketing} onChange={(v) => setConsents((c) => ({ ...c, marketing: v }))}>
               {t("p1_s4_marketing")}
