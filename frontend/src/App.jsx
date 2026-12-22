@@ -30,6 +30,7 @@ const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
 const ListYourPropertyPage = lazy(() => import("./pages/ListYourPropertyPage"));
 const ComparePage = lazy(() => import("./pages/ComparePage"));
 const AccountPage = lazy(() => import("./phase1/AccountPage"));
+const AlertsLandingPage = lazy(() => import("./pages/AlertsLandingPage"));
 import { PHASE1 } from "./phase1/flag";
 const NeighborhoodMapPage = lazy(() => import("./pages/NeighborhoodMapPage"));
 const InsightsPage = lazy(() => import("./pages/InsightsPage"));
@@ -111,6 +112,7 @@ function App() {
             <Route path="/property/:id" element={<PropertyDetailPage />} />
             <Route path="/compare" element={<ComparePage />} />
             {PHASE1 ? <Route path="/account" element={<AccountPage />} /> : null}
+            {PHASE1 ? <Route path="/alerts" element={<AlertsLandingPage />} /> : null}
             <Route
               path="/my-listings"
               element={
