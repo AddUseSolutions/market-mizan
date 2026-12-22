@@ -17,3 +17,12 @@ test("env aliases parse and ignore junk", () => {
   assert.equal(m.size, 1);
   assert.equal(brokerEmailFor("a@x.com", m), "b@y.com");
 });
+
+test("whole domain alias: EPM staff addresses go to the EPM broker login", () => {
+  const { brokerEmailFor, parseAliases } = require("./brokerSubmitter");
+  const aliases = parseAliases("");
+  assert.equal(brokerEmailFor("na@epmglobal.net", aliases), "property@epmglobal.com");
+  assert.equal(brokerEmailFor("Someone@EPMGlobal.com", aliases), "property@epmglobal.com");
+  assert.equal(brokerEmailFor("property@epmglobal.com", aliases), "property@epmglobal.com");
+  assert.equal(brokerEmailFor("owner@gmail.com", aliases), "owner@gmail.com");
+});

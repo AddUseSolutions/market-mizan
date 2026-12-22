@@ -28,8 +28,23 @@ function searchLine(s) {
   return parts.join(" · ");
 }
 
+/** Where the person came from: campaign (utm_source / ref) or the page they landed on. */
+export function sourceLabel(src) {
+  let s = src;
+  if (typeof s === "string") {
+    try {
+      s = JSON.parse(s);
+    } catch {
+      return s;
+    }
+  }
+  if (!s || typeof s !== "object") return "";
+  const camp = [s.utm_source, s.utm_campaign].filter(Boolean).join(" / ");
+  return camp || s.ref || s.landing || s.channel || "";
+}
+
 function toCsv(users) {
-  const head = ["registered", "name", "phone", "email", "language", "roles", "alert_channels", "marketing", "searches"];
+  const head = ["registered", "name", "phone", "email", "language", "roles", "alert_channels", "marketing", "source", "searches"];
   const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = users.map((u) =>
     [
@@ -41,6 +56,7 @@ function toCsv(users) {
       (u.roles || []).join(" "),
       (u.channels || []).join(" "),
       u.marketing ? "yes" : "no",
+      sourceLabel(u.signup_source),
       (u.searches || []).map(searchLine).join(" | ")
     ]
       .map(esc)
@@ -168,6 +184,7 @@ export default function AdminAlertRequestsWidget() {
                   <th className="px-3 py-2">Name</th>
                   <th className="px-3 py-2">Contact</th>
                   <th className="px-3 py-2">Roles</th>
+                  <th className="px-3 py-2">Came from</th>
                   <th className="px-3 py-2">Alerts via</th>
                   <th className="px-3 py-2">Looking for</th>
                   <th className="px-3 py-2">Alerts sent</th>
@@ -184,6 +201,7 @@ export default function AdminAlertRequestsWidget() {
                         {u.email ? <div className="text-muted">{u.email}</div> : null}
                       </td>
                       <td className="px-3 py-2">{(u.roles || []).join(", ")}</td>
+                      <td className="px-3 py-2 text-muted">{sourceLabel(u.signup_source) || "—"}</td>
                       <td className="px-3 py-2">{(u.channels || []).join(", ") || "—"}</td>
                       <td className="px-3 py-2">
                         {(u.searches || []).length
@@ -207,7 +225,7 @@ export default function AdminAlertRequestsWidget() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="px-3 py-6 text-center text-muted">
+                    <td colSpan={8} className="px-3 py-6 text-center text-muted">
                       No alert requests yet.
                     </td>
                   </tr>

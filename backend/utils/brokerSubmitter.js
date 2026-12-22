@@ -4,9 +4,12 @@ const { ROLES } = require("../constants/roles");
 /**
  * Other addresses a broker's staff use on the public "List your property" form.
  * Format of BROKER_EMAIL_ALIASES: "alias@x.com=broker@y.com,alias2@z.com=broker@y.com".
- * EPM staff submit from epmethiopia@gmail.com; their broker login is property@epmglobal.com.
+ * An entry starting with "@" matches a whole domain: "@epmglobal.net=property@epmglobal.com".
+ * EPM staff submit from epmethiopia@gmail.com or their own @epmglobal.net / @epmglobal.com address
+ * (e.g. Nebil); their broker login is property@epmglobal.com.
  */
-const DEFAULT_ALIASES = "epmethiopia@gmail.com=property@epmglobal.com";
+const DEFAULT_ALIASES =
+  "epmethiopia@gmail.com=property@epmglobal.com,@epmglobal.net=property@epmglobal.com,@epmglobal.com=property@epmglobal.com";
 
 function normEmail(v) {
   return String(v || "").trim().toLowerCase();
@@ -17,7 +20,7 @@ function parseAliases(raw = process.env.BROKER_EMAIL_ALIASES) {
   const map = new Map();
   for (const pair of src.split(",")) {
     const [alias, broker] = pair.split("=").map(normEmail);
-    if (alias && broker && alias.includes("@") && broker.includes("@")) map.set(alias, broker);
+    if (alias && broker && alias.includes("@") && broker.includes("@") && !broker.startsWith("@")) map.set(alias, broker);
   }
   return map;
 }
@@ -25,7 +28,9 @@ function parseAliases(raw = process.env.BROKER_EMAIL_ALIASES) {
 function brokerEmailFor(email, aliases = parseAliases()) {
   const e = normEmail(email);
   if (!e) return null;
-  return aliases.get(e) || e;
+  if (aliases.has(e)) return aliases.get(e);
+  const domain = e.includes("@") ? `@${e.split("@").pop()}` : "";
+  return (domain && aliases.get(domain)) || e;
 }
 
 /**

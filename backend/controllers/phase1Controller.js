@@ -577,7 +577,7 @@ exports.adminAlertRequests = async (req, res) => {
        SELECT DISTINCT ON (user_id, consent_type) user_id, consent_type, granted
        FROM consent_log ORDER BY user_id, consent_type, created_at DESC
      )
-     SELECT u.id, u.full_name, u.phone_e164, u.email, u.language, u.created_at,
+     SELECT u.id, u.full_name, u.phone_e164, u.email, u.language, u.created_at, u.signup_source,
             COALESCE((SELECT array_agg(m.role ORDER BY m.created_at) FROM user_role_memberships m WHERE m.user_id = u.id), '{}') AS roles,
             COALESCE((SELECT array_agg(REPLACE(l.consent_type, 'channel_', '')) FROM latest l
                       WHERE l.user_id = u.id AND l.granted AND l.consent_type LIKE 'channel\\_%'), '{}') AS channels,
