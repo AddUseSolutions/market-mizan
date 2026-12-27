@@ -135,6 +135,17 @@ export default function PropertyContactForm({
       }
       return;
     }
+    // WhatsApp never waits for the form: with an empty form it opens straight away
+    // (the conversation itself is the lead). A filled form with consent is also stored.
+    const filled = consent && firstName.trim() && (email.trim() || phone.trim());
+    if (!filled) {
+      setSubmitting(false);
+      if (url) {
+        track("whatsapp_click", { label: subject, propertyId: property?.property_id, value: property?.price_usd });
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+      return;
+    }
     try {
       const ok = await storeEnquiry();
       if (!ok) return;

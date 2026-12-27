@@ -232,6 +232,11 @@ const STRINGS = {
     whatsapp: "WhatsApp",
     footerLead: "Your property aggregator for Addis Ababa: clear listings, one calm place to browse.",
     footerFollowLinkedIn: "Follow us on LinkedIn",
+    footerFollowInstagram: "Follow us on Instagram",
+    detailWhatsApp: "WhatsApp",
+    detailCall: "Call",
+    detailContactHint: "Message or call us directly. No account needed.",
+    detailOrForm: "Send a written enquiry",
     termsScrapingTitle: "Automated access and scraping",
     termsScrapingBody:
       "You may not scrape, crawl, harvest, mirror, or bulk-download listings, images, market data, or other content from Mizan (including mmizan.com and our APIs) with bots, scripts, or automated tools, except as expressly allowed by robots.txt for ordinary search indexing. We may rate-limit, block, or suspend access that looks like scraping or overloads our systems.",
@@ -637,6 +642,11 @@ const STRINGS = {
     whatsapp: "WhatsApp",
     footerLead: "የአዲስ አበባ የንብረት ማስታወቂያዎች ማሰባሰቢያ መድረክዎ ፤ ግልጽ ማስታወቂያዎች፣ በእርጋታ የሚቃኙበት አንድ ቦታ።",
     footerFollowLinkedIn: "በLinkedIn ይከተሉን",
+    footerFollowInstagram: "በInstagram ይከተሉን",
+    detailWhatsApp: "WhatsApp",
+    detailCall: "ይደውሉ",
+    detailContactHint: "በቀጥታ መልዕክት ይላኩ ወይም ይደውሉልን። መለያ አያስፈልግም።",
+    detailOrForm: "የጽሑፍ ጥያቄ ይላኩ",
     termsScrapingTitle: "ራስ-ሰር መዳረሻ እና መረጃ መሰብሰብ",
     termsScrapingBody:
       "ከማርኬት ሚዛን (mmizan.com እና APIዎቻችንን ጨምሮ) ማስታወቂያዎችን፣ ምስሎችን፣ የገበያ መረጃን ወይም ሌላ ይዘት በቦቶች፣ ስክሪፕቶች ወይም ራስ-ሰር መሣሪያዎች መሰብሰብ፣ መቅዳት ወይም በጅምላ ማውረድ አይፈቀድም፤ ለተራ የፍለጋ ማውጫ በrobots.txt የተፈቀደው ብቻ ነው። መረጃ እንደሚሰበሰብ ወይም ሲስተሙን እንደሚጫን የሚመስል መዳረሻን ልንገድብ ወይም ልናግድ እንችላለን።",

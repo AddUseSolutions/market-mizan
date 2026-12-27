@@ -103,21 +103,14 @@ export function buildContactFormWhatsAppMessage({
   if (propertyUrl) lines.push(`Property link: ${propertyUrl}`);
   if (serviceLabel) lines.push(`Service: ${serviceLabel}`);
 
-  lines.push(
-    "",
-    "I am interested in the property",
-    "and would like further assistance. Here are my questions:",
-    "",
-    questionBlock,
-    "",
-    "Please contact me asap.",
-    "",
-    "Best,",
-    name,
-    "",
-    `Email: ${email}`,
-    `Phone: ${phone}`
-  );
+  lines.push("", "I am interested in the property and would like further assistance.");
+  if (questionBlock) lines.push("Here are my questions:", "", questionBlock);
+  lines.push("", "Please contact me asap.");
+  if (name) lines.push("", "Best,", name);
+  // Empty fields are left out: WhatsApp no longer waits for the form to be filled.
+  if (email?.trim() || phone?.trim()) lines.push("");
+  if (email?.trim()) lines.push(`Email: ${email.trim()}`);
+  if (phone?.trim()) lines.push(`Phone: ${phone.trim()}`);
 
   return lines.join("\n");
 }
