@@ -31,6 +31,7 @@ from scrapers.expat_scraper import ExpatComScraper
 from scrapers.hoblen_scraper import HoblenScraper
 from scrapers.realethio_crawl4ai_scraper import RealEthioScraper
 from utils.db import (
+    count_active_for_source,
     deactivate_orphans_not_in_sync,
     ensure_properties_schema,
     enforce_takedowns,
@@ -40,6 +41,7 @@ from utils.db import (
     log_scrape,
     mark_scrape_failure_by_url,
     normalize_detail_url,
+    touch_last_seen,
     upsert_property,
 )
 
@@ -202,13 +204,27 @@ def _run_single_site(
         sync_normalized = {normalize_detail_url(u) for u in discovered_urls if normalize_detail_url(u)}
         print(f"   → {len(discovered_urls)} Detail-URLs auf der Seite gefunden.")
 
+        # Guard: if discovery found far fewer URLs than we hold as active (Cloudflare, a capped
+        # sitemap, a timeout), the sync set is incomplete and must not deactivate anything.
+        active_before = count_active_for_source(conn, src)
+        min_ratio = _float_env("SCRAPER_ORPHAN_MIN_RATIO", 0.6)
+        sync_trusted = not (active_before >= 20 and len(sync_normalized) < min_ratio * active_before)
         if limit or test_mode:
             print("ℹ️ Phase 2: Überspringe Orphan-Deaktivierung bei --limit/--test.")
+            deactivated_count = 0
+        elif not sync_trusted:
+            print(
+                f"⚠️ Phase 2: Sync unvollständig ({len(sync_normalized)} URLs vs {active_before} aktiv, "
+                f"< {min_ratio:.0%}) — keine Orphan-Deaktivierung."
+            )
             deactivated_count = 0
         else:
             print("📡 Phase 2: Orphan-Erkennung (Soft-Delete) …")
             deactivated_count = deactivate_orphans_not_in_sync(conn, src, sync_normalized)
             print(f"   → {deactivated_count} Inserate als inaktiv markiert (nicht mehr auf der Seite).")
+        if sync_normalized:
+            touched = touch_last_seen(conn, src, sync_normalized)
+            print(f"   → last_seen aktualisiert für {touched} Inserate, die noch auf der Seite sind.")
 
         print(
             f"📡 Phase 3: Detail-Scrape (LLM) — Kandidaten nach Frischefenster "
@@ -232,6 +248,15 @@ def _run_single_site(
                 if added:
                     print(f"   → +{added} Just Property URLs mit falschem USD (Site-API-Neuberechnung).")
         print(f"   → {len(candidates)} URLs benötigen Detail-Extraktion (von {len(discovered_urls)} im Sync).")
+        # Cap per source so a run fits in the scheduled-task timeout (Cloudflare sources take
+        # ~1 min per listing). New and re-listed URLs first, then the stalest.
+        cap = _int_env("SCRAPER_MAX_DETAILS_PER_SOURCE", 0)
+        if site_key in HARD_CF_SOURCES:
+            cap = _int_env("SCRAPER_HARD_MAX_DETAILS", 30)
+        if cap > 0 and len(candidates) > cap and not limit:
+            rank = {"new_url_not_in_db": 0, "reactivated_from_inactive": 1}
+            candidates = sorted(candidates, key=lambda u: rank.get(candidate_reasons.get(u, ""), 2))[:cap]
+            print(f"   → Cap {cap}: nur die ersten {cap} (neu/reaktiviert zuerst) in diesem Lauf.")
         if candidates:
             _log_candidate_reasons(candidates, candidate_reasons)
 
