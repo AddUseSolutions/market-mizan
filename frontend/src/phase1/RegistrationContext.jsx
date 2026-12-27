@@ -68,6 +68,22 @@ export function RegistrationProvider({ children }) {
     return () => window.clearInterval(id);
   }, [isAuthenticated]);
 
+  // Someone who just tapped WhatsApp / call / email is a lead: never interrupt them with
+  // the sign-up prompt when they come back to the page.
+  useEffect(() => {
+    if (!PHASE1 || isAuthenticated) return undefined;
+    const onContactTap = (e) => {
+      const href = e.target?.closest?.("a[href]")?.getAttribute("href") || "";
+      if (!/^(https?:\/\/(wa\.me|api\.whatsapp\.com|t\.me)|tel:|mailto:)/i.test(href)) return;
+      const st = readGuest();
+      st.seconds = 0;
+      st.snoozeUntil = Date.now() + 24 * 60 * 60 * 1000;
+      writeGuest(st);
+    };
+    document.addEventListener("click", onContactTap, true);
+    return () => document.removeEventListener("click", onContactTap, true);
+  }, [isAuthenticated]);
+
   const requireAccount = useCallback(
     (reason = "generic", opts = {}) => {
       if (!PHASE1 || isAuthenticated) return Promise.resolve(true);

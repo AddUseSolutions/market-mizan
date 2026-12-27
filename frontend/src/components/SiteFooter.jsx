@@ -8,6 +8,19 @@ import { Container } from "./ui";
 const LINKEDIN_URL =
   (typeof import.meta !== "undefined" && import.meta.env?.VITE_LINKEDIN_URL) ||
   "https://www.linkedin.com/company/mmizan";
+const INSTAGRAM_URL =
+  (typeof import.meta !== "undefined" && import.meta.env?.VITE_INSTAGRAM_URL) ||
+  "https://www.instagram.com/marketmizan/";
+
+function IconInstagram({ className = "" }) {
+  return (
+    <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4.2" />
+      <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
 
 function IconLinkedIn({ className = "" }) {
   return (
@@ -119,10 +132,19 @@ function SiteFooter() {
                 href={LINKEDIN_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary transition-colors hover:text-white"
+                className="mt-4 flex w-fit items-center gap-2 text-sm font-medium text-primary transition-colors hover:text-white"
               >
                 <IconLinkedIn className="shrink-0" />
                 {t("footerFollowLinkedIn")}
+              </a>
+              <a
+                href={INSTAGRAM_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 flex w-fit items-center gap-2 text-sm font-medium text-primary transition-colors hover:text-white"
+              >
+                <IconInstagram className="shrink-0" />
+                {t("footerFollowInstagram")}
               </a>
               <ul className="mt-6 space-y-3.5">
                 <li>
@@ -202,6 +224,17 @@ function SiteFooter() {
                   className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 text-white/80 transition-colors hover:border-primary/50 hover:text-primary"
                 >
                   <IconLinkedIn />
+                </a>
+              </li>
+              <li>
+                <a
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t("footerFollowInstagram")}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 text-white/80 transition-colors hover:border-primary/50 hover:text-primary"
+                >
+                  <IconInstagram />
                 </a>
               </li>
             </ul>

@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import { useLanguage } from "../context/LanguageContext";
 import { useCompare } from "../context/CompareContext";
 import { buildWhatsAppUrl } from "../utils/whatsapp";
@@ -6,7 +7,13 @@ import { cn } from "../utils/cn";
 export default function WhatsAppFab() {
   const { t } = useLanguage();
   const { items } = useCompare();
-  const href = buildWhatsAppUrl(t("whatsappFabMessage")) || "/contact";
+  const { pathname } = useLocation();
+  // On a listing, the message carries the link so we know which home they mean.
+  const listingId = (pathname.match(/^\/property\/([^/?#]+)/) || [])[1];
+  const listingText = listingId
+    ? `Hello Mizan,\n\nI have a question about this property:\nhttps://mmizan.com/property/${listingId}`
+    : null;
+  const href = buildWhatsAppUrl(listingText || t("whatsappFabMessage")) || "/contact";
   const isWhatsApp = href.startsWith("http");
   const telegramUrl = String(import.meta.env.VITE_TELEGRAM_URL || "").trim();
   const lifted = items.length > 0;

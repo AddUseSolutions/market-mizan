@@ -8,7 +8,6 @@ import PropertyGallery from "../components/PropertyGallery";
 import PropertyPricingSidebar from "../components/PropertyPricingSidebar";
 import PropertyFeatureCards from "../components/PropertyFeatureCards";
 import PropertyContactForm from "../components/PropertyContactForm";
-import { useRegistration } from "../phase1/RegistrationContext";
 import {
   useListingEditor,
   InlineInput,
@@ -134,7 +133,6 @@ function PropertyDetailPage() {
   const [loadState, setLoadState] = useState("loading"); // loading | ready | missing | error
   const [similar, setSimilar] = useState([]);
   const [contactOpen, setContactOpen] = useState(false);
-  const { requireAccount } = useRegistration();
   const [contactTitle, setContactTitle] = useState(null);
   const [contactSubject, setContactSubject] = useState(null);
   const [contactServiceLabel, setContactServiceLabel] = useState(null);
@@ -234,8 +232,7 @@ function PropertyDetailPage() {
   }
 
   async function openContact({ title = null, subject = null, serviceLabel = null } = {}) {
-    // Phase 1: contacting requires an account; returns here after sign-up.
-    if (!(await requireAccount("contact", { role: "seeker" }))) return;
+    // Contacting never requires an account: the registration gate here cost most leads.
     setContactTitle(title);
     setContactSubject(subject);
     setContactServiceLabel(serviceLabel);

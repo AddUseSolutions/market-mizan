@@ -5,6 +5,8 @@ import { Button } from "./ui";
 import { IconArrowRight, IconBuilding } from "./icons/HeroIcons";
 import { cn } from "../utils/cn";
 import { useDisplayCurrency, CurrencyToggle } from "../context/CurrencyContext";
+import { buildPropertyInquiryMessage, buildWhatsAppUrl } from "../utils/whatsapp";
+import { formatContactPhoneDisplay, getContactPhoneTelHref } from "../utils/contactInfo";
 
 function PriceWavePattern() {
   return (
@@ -70,6 +72,9 @@ export default function PropertyPricingSidebar({
   const sqmRaw = formatPricePerSqm(property);
   const sqm = parseSqmLines(sqmRaw);
   const hasPrice = hasPlausiblePrice(property);
+  // Direct contact, no account and no form: these taps were the main leads before Phase 1.
+  const addressLine = [property?.canonical_area || property?.location_area, property?.location_city].filter(Boolean).join(", ");
+  const waHref = buildWhatsAppUrl(buildPropertyInquiryMessage(property, addressLine));
 
   return (
     <aside
@@ -124,14 +129,37 @@ export default function PropertyPricingSidebar({
         ) : null}
       </div>
 
-      <div className="border-t border-line p-5">
+      <div className="flex flex-col gap-2.5 border-t border-line p-5">
+        <p className="text-sm text-muted">{t("detailContactHint")}</p>
+        <div className="grid grid-cols-2 gap-2.5">
+          {waHref ? (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("contactUsWhatsApp")}
+              className="btn-whatsapp inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold text-white"
+            >
+              <span aria-hidden>💬</span>
+              {t("detailWhatsApp")}
+            </a>
+          ) : null}
+          <a
+            href={getContactPhoneTelHref()}
+            aria-label={`${t("detailCall")} ${formatContactPhoneDisplay()}`}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-primary px-3 text-sm font-semibold text-primary hover:bg-primary/5${waHref ? "" : " col-span-2"}`}
+          >
+            <span aria-hidden>📞</span>
+            {t("detailCall")}
+          </a>
+        </div>
         <Button
-          variant="primary-gold"
-          className="w-full bg-primary hover:bg-primary-dark"
+          variant="secondary"
+          className="w-full"
           onClick={onContact}
         >
-          {t("contactUs")}
-          <IconArrowRight className="text-white" size={18} />
+          {t("detailOrForm")}
+          <IconArrowRight size={18} />
         </Button>
       </div>
     </aside>
