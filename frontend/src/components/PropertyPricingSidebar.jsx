@@ -101,35 +101,7 @@ export default function PropertyPricingSidebar({
         </div>
       </div>
 
-      <div>
-        {hasPrice && sqmRaw ? (
-          <DetailRow icon={IconTag} label={t("detailPricePerSqm")}>
-            <div>{preferUsd ? sqm.usd || sqm.etb : sqm.etb || sqm.usd}</div>
-          </DetailRow>
-        ) : null}
-
-        {objectTypeLabel ? (
-          <DetailRow icon={IconBuilding} label={t("detailObjectType")}>
-            {objectTypeLabel}
-          </DetailRow>
-        ) : null}
-
-        <DetailRow icon={IconStatus} label={t("detailListingMode")}>
-          {getListingModeLabel(property, t)}
-        </DetailRow>
-
-        <DetailRow icon={IconStatus} label={t("detailAvailability")}>
-          {getAvailabilityLabel(property, t)}
-        </DetailRow>
-
-        {isAdmin ? (
-          <DetailRow icon={IconTag} label={t("detailPriceGuidance")}>
-            <HmloBadge score={property.hmlo_score} />
-          </DetailRow>
-        ) : null}
-      </div>
-
-      <div className="flex flex-col gap-2.5 border-t border-line p-5">
+      <div className="flex flex-col gap-2.5 border-b border-line p-5">
         <p className="text-sm text-muted">{t("detailContactHint")}</p>
         <div className="grid grid-cols-2 gap-2.5">
           {waHref ? (
@@ -162,6 +134,35 @@ export default function PropertyPricingSidebar({
           <IconArrowRight size={18} />
         </Button>
       </div>
+
+      <div>
+        {hasPrice && sqmRaw ? (
+          <DetailRow icon={IconTag} label={t("detailPricePerSqm")}>
+            <div>{preferUsd ? sqm.usd || sqm.etb : sqm.etb || sqm.usd}</div>
+          </DetailRow>
+        ) : null}
+
+        {objectTypeLabel ? (
+          <DetailRow icon={IconBuilding} label={t("detailObjectType")}>
+            {objectTypeLabel}
+          </DetailRow>
+        ) : null}
+
+        <DetailRow icon={IconStatus} label={t("detailListingMode")}>
+          {getListingModeLabel(property, t)}
+        </DetailRow>
+
+        <DetailRow icon={IconStatus} label={t("detailAvailability")}>
+          {getAvailabilityLabel(property, t)}
+        </DetailRow>
+
+        {isAdmin ? (
+          <DetailRow icon={IconTag} label={t("detailPriceGuidance")}>
+            <HmloBadge score={property.hmlo_score} />
+          </DetailRow>
+        ) : null}
+      </div>
+
     </aside>
   );
 }
