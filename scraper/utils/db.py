@@ -461,6 +461,51 @@ def mark_scrape_failure_by_url(
     return affected
 
 
+def count_active_for_source(conn, source_website: str) -> int:
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT COUNT(*) FROM properties WHERE source_website = %s AND is_active = TRUE",
+        (source_website,),
+    )
+    n = cur.fetchone()[0]
+    cur.close()
+    return int(n or 0)
+
+
+def touch_last_seen(conn, source_website: str, sync_normalized_urls: Set[str]) -> int:
+    """Mark active rows that are still listed on the source as seen now (no LLM, no other field)."""
+    if not sync_normalized_urls:
+        return 0
+    cur = _dict_cursor(conn)
+    cur.execute(
+        """
+        SELECT id, detail_url, detail_url_normalized
+        FROM properties
+        WHERE source_website = %s AND is_active = TRUE
+        """,
+        (source_website,),
+    )
+    rows = cur.fetchall()
+    cur.close()
+    ids = []
+    for r in rows:
+        n = (r.get("detail_url_normalized") or "").strip() or normalize_detail_url(r.get("detail_url") or "")
+        if n and n in sync_normalized_urls:
+            ids.append(r["id"])
+    if not ids:
+        return 0
+    cursor = conn.cursor()
+    total = 0
+    for i in range(0, len(ids), 400):
+        chunk = ids[i : i + 400]
+        placeholders = ", ".join(["%s"] * len(chunk))
+        cursor.execute(f"UPDATE properties SET last_seen = NOW() WHERE id IN ({placeholders})", tuple(chunk))
+        total += cursor.rowcount or 0
+    conn.commit()
+    cursor.close()
+    return total
+
+
 def deactivate_orphans_not_in_sync(conn, source_website: str, sync_normalized_urls: Set[str]) -> int:
     """
     Soft-delete (is_active=FALSE) rows for this source whose normalized detail_url is not in the
