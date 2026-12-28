@@ -595,6 +595,7 @@ exports.adminAlertRequests = async (req, res) => {
               FROM search_profiles s WHERE s.user_id = u.id), '[]'::json) AS searches
      FROM users u
      WHERE (u.phone_verified_at IS NOT NULL OR u.email_verified_at IS NOT NULL)
+       AND COALESCE(u.is_active, TRUE)
      ORDER BY u.created_at DESC
      LIMIT ?`,
     [limit]
