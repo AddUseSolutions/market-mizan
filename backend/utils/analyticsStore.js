@@ -20,7 +20,8 @@ const EVENT_NAMES = new Set([
   "share_click",
   "gallery_open",
   "list_property_start",
-  "list_property_submit"
+  "list_property_submit",
+  "sign_up"
 ]);
 const LEAD_EVENTS = ["whatsapp_click", "phone_click", "email_click", "contact_submit"];
 const RETENTION_DAYS = 400;
