@@ -115,6 +115,8 @@ function factsLine(p) {
     .join(" · ");
 }
 
+const { followText, followHtml } = require("./social");
+
 function buildAlertEmail(user, items, { siteUrl = resolvePublicFrontendUrl(), welcome = false } = {}) {
   const name = (user.first_name || String(user.full_name || "").split(" ")[0] || "").trim();
   const n = items.length;
@@ -138,6 +140,7 @@ function buildAlertEmail(user, items, { siteUrl = resolvePublicFrontendUrl(), we
     `Change your search: ${manageUrl}`,
     `Stop these emails: ${offUrl}`,
     "",
+    followText(),
     "Mizan · mmizan.com"
   ].join("\n");
 
@@ -167,6 +170,7 @@ ${cards}
   <a href="${esc(manageUrl)}" style="color:#1d4ed8">Change your search</a> ·
   <a href="${esc(offUrl)}" style="color:#475569">Stop these emails</a>
 </td></tr>
+<tr><td style="padding:14px 0 0;font-size:14px;color:#0f172a;border-top:1px solid #e2e8f0">${followHtml()}</td></tr>
 </table>
 <div style="padding:12px;font-size:12px;color:#94a3b8">Mizan · mmizan.com · You get this email because you asked for matching listings by email.</div>
 </td></tr></table></body></html>`;

@@ -7,6 +7,8 @@ import { cn } from "../utils/cn";
 import { useDisplayCurrency, CurrencyToggle } from "../context/CurrencyContext";
 import { buildPropertyInquiryMessage, buildWhatsAppUrl } from "../utils/whatsapp";
 import { formatContactPhoneDisplay, getContactPhoneTelHref } from "../utils/contactInfo";
+import { getListingRef } from "../utils/listingRef";
+import { FollowLinks, ShareListing } from "./Social";
 
 function PriceWavePattern() {
   return (
@@ -133,6 +135,13 @@ export default function PropertyPricingSidebar({
           {t("detailOrForm")}
           <IconArrowRight size={18} />
         </Button>
+      </div>
+      <div className="flex flex-col gap-3 border-b border-line px-5 py-4">
+        <ShareListing listingRef={getListingRef(property)} title={property?.title} propertyId={property?.property_id} />
+        <div className="flex items-center gap-2">
+          <span className="mr-1 text-sm font-medium text-muted">{t("followMizan")}</span>
+          <FollowLinks />
+        </div>
       </div>
 
       <div>

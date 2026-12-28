@@ -3,6 +3,7 @@
 // Loop safety: inbound auto-replies, bounces and our own mail are filtered before this runs
 // (see mailLoopGuard), and the reply itself carries Auto-Submitted: auto-replied.
 
+const { INSTAGRAM_URL } = require("./social");
 const LINKEDIN_URL =
   "https://www.linkedin.com/posts/mmizan_addisababa-ethiopiarealestate-proptech-activity-7524680515157704705-Jqfl";
 
@@ -44,7 +45,8 @@ function buildAckReply(row = {}) {
     "Best regards,",
     "Mizan",
     "",
-    `Like and follow: ${LINKEDIN_URL}`
+    `Like and follow: ${LINKEDIN_URL}`,
+    `Instagram: ${INSTAGRAM_URL}`
   ].join("\n");
 
   const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -59,7 +61,7 @@ function buildAckReply(row = {}) {
 <p>Once we have this information, a member of our team will review your request and get back to you promptly.</p>
 <p>Thank you for your patience and for choosing Mizan.</p>
 <p>Best regards,<br>Mizan</p>
-<p>Like and follow: <a href="${esc(LINKEDIN_URL)}">Mizan on LinkedIn</a></p>
+<p>Like and follow: <a href="${esc(LINKEDIN_URL)}">Mizan on LinkedIn</a> · <a href="${esc(INSTAGRAM_URL)}">Instagram</a></p>
 </div>`;
 
   return {
