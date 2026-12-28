@@ -1,3 +1,4 @@
+import { FollowLinks } from "../components/Social";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
@@ -558,6 +559,10 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
           </div>
           <p className="text-lg font-semibold">{t("p1_done_body", { name: userName || fullName.split(" ")[0] })}</p>
           {step === "thanks" ? <p className="mt-2 text-sm text-muted">{t("p1_sp_thanks")}</p> : null}
+          <div className="mt-5 flex flex-col items-center gap-2">
+            <p className="text-sm text-muted">{t("followMizanHint")}</p>
+            <FollowLinks />
+          </div>
           <Button className="mt-6" size="lg" onClick={() => onDone(true)}>
             {t("p1_continue")}
           </Button>

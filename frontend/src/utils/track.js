@@ -162,6 +162,8 @@ function forwardToGa(event, data) {
       value: price,
       listing_price: price
     });
+  } else if (event === "share_click") {
+    gtag("event", "share", { method: data.l, content_type: "listing", item_id: listingId });
   } else if (event === "list_property_submit") {
     gtag("event", "list_property_submit", {});
   } else if (event === "search" && data.l) {
@@ -179,7 +181,7 @@ export function track(event, { label, propertyId, value, path } = {}) {
   forwardToGa(event, data);
   if (isDisabled()) return;
   queue.push(data);
-  if (event === "contact_form_submit" || TAP_METHOD[event] || event === "list_property_submit") flush();
+  if (event === "contact_form_submit" || TAP_METHOD[event] || event === "list_property_submit" || event === "share_click") flush();
 }
 
 export function trackPageView(path) {

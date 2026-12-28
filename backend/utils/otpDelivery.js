@@ -42,21 +42,24 @@ function maskEmail(email) {
 
 async function sendEmailCode(email, code, language) {
   const { sendMail, PUBLIC_MAILBOX } = require("./mail");
+  const { followText, followHtml } = require("./social");
   const am = language === "am";
   const subject = am ? `የMizan ኮድዎ ${code}` : `Your Mizan code: ${code}`;
   const text = am
     ? `የMizan ማረጋገጫ ኮድዎ ${code} ነው። ለ10 ደቂቃ ያገለግላል።\n\nይህንን ካልጠየቁ ይህንን ኢሜይል ችላ ይበሉ።`
     : `Your Mizan verification code is ${code}. It is valid for 10 minutes.\n\nIf you did not ask for it, you can ignore this email.`;
+  const textWithFollow = `${text}\n\n${followText()}`;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#0f172a">
 <p>${am ? "የMizan ማረጋገጫ ኮድዎ" : "Your Mizan verification code is"}</p>
 <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:8px 0">${code}</p>
 <p style="color:#475569">${am ? "ለ10 ደቂቃ ያገለግላል። ይህንን ካልጠየቁ ችላ ይበሉ።" : "It is valid for 10 minutes. If you did not ask for it, you can ignore this email."}</p>
+<p style="font-size:13px;color:#0f172a">${followHtml()}</p>
 <p style="color:#94a3b8;font-size:12px">Mizan · mmizan.com</p></div>`;
   const res = await sendMail({
     to: email,
     from: process.env.MAIL_FROM || `Mizan <${PUBLIC_MAILBOX}>`,
     subject,
-    text,
+    text: textWithFollow,
     html,
     headers: { "Auto-Submitted": "auto-generated", "X-Mizan-Notification": "otp" }
   });

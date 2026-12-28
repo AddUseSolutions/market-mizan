@@ -73,6 +73,7 @@ export function RegistrationProvider({ children }) {
   useEffect(() => {
     if (!PHASE1 || isAuthenticated) return undefined;
     const onContactTap = (e) => {
+      if (e.target?.closest?.("[data-no-track]")) return;
       const href = e.target?.closest?.("a[href]")?.getAttribute("href") || "";
       if (!/^(https?:\/\/(wa\.me|api\.whatsapp\.com|t\.me)|tel:|mailto:)/i.test(href)) return;
       const st = readGuest();

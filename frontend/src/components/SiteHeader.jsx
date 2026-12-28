@@ -3,6 +3,7 @@ import { PHASE1 } from "../phase1/flag";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { MainNavLinks } from "./MainNavLinks";
+import { FollowLinks } from "./Social";
 import { LanguageToggle, useLanguage } from "../context/LanguageContext";
 import { useCompare } from "../context/CompareContext";
 import { Container } from "./ui";
@@ -182,6 +183,10 @@ export default function SiteHeader({ user, isAuthenticated, logout }) {
               {t("signOut")}
             </button>
           )}
+          <div className="mt-4 flex items-center gap-3 border-t border-line px-3 pt-4">
+            <span className="text-sm font-medium text-muted">{t("followMizan")}</span>
+            <FollowLinks />
+          </div>
         </nav>
       </div>
     </>
@@ -217,6 +222,7 @@ export default function SiteHeader({ user, isAuthenticated, logout }) {
               </HeaderNavLink>
             ) : null}
           </nav>
+          <FollowLinks className="hidden border-l border-line pl-4 lg:flex" size={16} />
         </div>
 
         <div className="hidden justify-center lg:flex">
