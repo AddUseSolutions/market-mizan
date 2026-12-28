@@ -10,6 +10,7 @@ import { Field, Check } from "./fields";
 import { ROLES, ROLE_ICON, EMAIL_REQUIRED_ROLES, CHANNELS } from "./options";
 import { SeekerForm, EMPTY_SEARCH, ROLE_FORMS } from "./RoleForms";
 import { readSignupSource } from "./flag";
+import { track } from "../utils/track";
 
 const STEP_INDEX = { role: 1, phone: 2, name: 3, consent: 4, profile: 5 };
 
@@ -180,6 +181,7 @@ export default function RegistrationModal({ reason = "generic", presetRole, star
         source: readSignupSource()
       });
       loginWithToken(r.data.token, r.data.user);
+      track("sign_up", { label: role });
       setUserName(r.data.user?.firstName || fullName.split(" ")[0]);
       setStep("profile");
     } catch (err) {

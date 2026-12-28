@@ -162,6 +162,8 @@ function forwardToGa(event, data) {
       value: price,
       listing_price: price
     });
+  } else if (event === "sign_up") {
+    gtag("event", "sign_up", { method: "phone", role: data.l });
   } else if (event === "share_click") {
     gtag("event", "share", { method: data.l, content_type: "listing", item_id: listingId });
   } else if (event === "list_property_submit") {
@@ -172,6 +174,27 @@ function forwardToGa(event, data) {
 }
 
 /** Queue an event: track("whatsapp_click", { label, propertyId, value }). */
+// Key actions as Clarity custom events, so recordings and funnels can be filtered by them.
+const CLARITY_EVENTS = new Set([
+  "whatsapp_click",
+  "phone_click",
+  "email_click",
+  "telegram_click",
+  "contact_form_submit",
+  "share_click",
+  "sign_up",
+  "list_property_submit",
+  "compare_add"
+]);
+
+function forwardToClarity(event) {
+  try {
+    if (CLARITY_EVENTS.has(event) && typeof window.clarity === "function") window.clarity("event", event);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function track(event, { label, propertyId, value, path } = {}) {
   if (typeof window === "undefined") return;
   const data = { e: event, p: cleanPath(path || currentPath()) };
@@ -179,9 +202,10 @@ export function track(event, { label, propertyId, value, path } = {}) {
   if (propertyId) data.pid = String(propertyId).slice(0, 80);
   if (value !== undefined && value !== null) data.v = value;
   forwardToGa(event, data);
+  forwardToClarity(event);
   if (isDisabled()) return;
   queue.push(data);
-  if (event === "contact_form_submit" || TAP_METHOD[event] || event === "list_property_submit" || event === "share_click") flush();
+  if (event === "contact_form_submit" || TAP_METHOD[event] || event === "list_property_submit" || event === "share_click" || event === "sign_up") flush();
 }
 
 export function trackPageView(path) {
